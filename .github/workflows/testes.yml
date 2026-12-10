@@ -1,0 +1,52 @@
+# =====================================================================
+# Integração contínua (ADR-0008): roda todos os testes a cada envio ao GitHub.
+#
+# O PostgreSQL 17 usado aqui é criado nos servidores do próprio GitHub
+# ("service container"); não exige Docker na máquina de desenvolvimento.
+# As senhas abaixo valem só para este banco temporário, que é apagado ao final.
+# =====================================================================
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17          # mesma versão principal do desenvolvimento (ADR-0007)
+        env:
+          POSTGRES_PASSWORD: senha_admin_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGPASSWORD: senha_admin_ci
+      DATABASE_URL: postgresql+psycopg://produtividade_app:senha_app_ci@localhost:5432/produtividade
+      DATABASE_URL_TESTE: postgresql+psycopg://produtividade_app:senha_app_ci@localhost:5432/produtividade_teste
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar o Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Instalar as dependências
+        run: pip install -r requirements.txt
+
+      - name: Criar usuário e bancos (mesmo script do desenvolvimento)
+        run: psql -h localhost -U postgres -v senha_app=senha_app_ci -f database/criar_banco.sql
+
+      - name: Rodar os testes com cobertura
+        run: python -m pytest --cov=backend --cov-report=term-missing

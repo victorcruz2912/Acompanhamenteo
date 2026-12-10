@@ -1,0 +1,142 @@
+# Acompanhamento de Produtividade
+
+Protótipo de ferramenta para acompanhar a produtividade diária de um núcleo de
+desarquivamento: consultar a produção por período, comparar períodos, sinalizar
+diferenças explicando o motivo, tratar dados ausentes e duplicados e gerar um
+relatório de rotina.
+
+> Protótipo para avaliação técnica. Usa **apenas dados fictícios** e não deve ser
+> usado em produção.
+
+## Tecnologias
+
+| Para quê | Tecnologia | Por quê |
+|---|---|---|
+| Arquitetura | Monólito em camadas | [ADR-0002](docs/adr/0002-monolito-em-camadas.md) |
+| Aplicação web | Flask 3 | [ADR-0003](docs/adr/0003-framework-web-flask.md) |
+| Banco de dados | PostgreSQL 17 | [ADR-0004](docs/adr/0004-banco-de-dados-postgresql.md), [ADR-0007](docs/adr/0007-postgresql-instalado-sem-docker.md) |
+| Acesso a dados e migrations | SQLAlchemy 2 e Alembic | [ADR-0005](docs/adr/0005-acesso-a-dados-sqlalchemy-alembic.md) |
+| Validação de entrada | Pydantic 2 | [ADR-0006](docs/adr/0006-validacao-de-entrada-pydantic.md) |
+| Testes | pytest | [ADR-0008](docs/adr/0008-testes-com-pytest.md) |
+
+Todas as decisões estão em [`docs/adr/`](docs/adr/README.md).
+O histórico da construção está em [`docs/metas/`](docs/metas/README.md).
+
+## Pré-requisitos
+
+- **Python 3.11 ou superior.** Confira com `python --version`.
+- **PostgreSQL 17**, instalado com o instalador oficial, incluindo as *Command Line Tools*.
+  Tenha em mãos a senha do usuário `postgres`, definida na instalação.
+
+## Como instalar e rodar (Windows, PowerShell)
+
+Todos os comandos são executados **na pasta raiz do projeto**.
+
+### 1. Criar e ativar o ambiente virtual do Python
+
+O ambiente virtual isola as bibliotecas deste projeto das de outros projetos.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+Se o PowerShell bloquear a ativação, rode uma vez
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` e tente de novo.
+Com o ambiente ativo, o terminal mostra `(.venv)` no início da linha.
+
+### 2. Instalar as dependências
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 3. Criar o usuário e os bancos no PostgreSQL
+
+Escolha uma senha para o usuário da aplicação e troque `ESCOLHA_UMA_SENHA` abaixo.
+O psql vai pedir a senha do usuário `postgres`.
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -v senha_app="ESCOLHA_UMA_SENHA" -f database/criar_banco.sql
+```
+
+Isso cria o usuário `produtividade_app` (sem poderes de administrador), o banco
+`produtividade` e o banco de testes `produtividade_teste`. As tabelas **não** são
+criadas aqui (veja o passo 5).
+
+### 4. Configurar o arquivo `.env`
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Abra o `.env` e:
+
+- troque `SUA_SENHA_AQUI` (nas duas URLs) pela senha escolhida no passo 3;
+- troque `SECRET_KEY` por uma chave gerada com:
+  `python -c "import secrets; print(secrets.token_hex(32))"`
+
+O `.env` contém senhas e **nunca** vai para o repositório (está no `.gitignore`).
+
+### 5. Criar as tabelas (migrations)
+
+```powershell
+alembic upgrade head
+```
+
+### 6. Rodar os testes
+
+```powershell
+python -m pytest
+```
+
+Para ver também a cobertura: `python -m pytest --cov=backend --cov-report=term-missing`.
+
+### 7. Rodar a aplicação
+
+```powershell
+python -m backend.server.main
+```
+
+Abra <http://127.0.0.1:5000/saude>. A resposta esperada é:
+
+```json
+{"aplicacao": "ok", "banco": "ok"}
+```
+
+Se aparecer `"banco": "indisponivel"`, confira se o serviço do PostgreSQL está
+rodando e se a senha no `.env` está correta.
+
+## Organização do código
+
+O fluxo de uma requisição atravessa as camadas sempre na mesma ordem
+([ADR-0002](docs/adr/0002-monolito-em-camadas.md)):
+
+```text
+routes → controllers → services → repositories → PostgreSQL
+```
+
+| Pasta | Responsabilidade |
+|---|---|
+| `backend/server/` | Cria a aplicação (`create_app`) e controla a sessão do banco por requisição |
+| `backend/config/` | Lê o `.env` e cria a conexão com o banco |
+| `backend/routes/` | Liga cada URL ao controller (sem lógica) |
+| `backend/controllers/` | Recebe a requisição, monta as dependências, chama o service e responde |
+| `backend/services/` | Regras de negócio e etapas do ETL |
+| `backend/repositories/` | Único ponto de acesso ao banco |
+| `backend/models/` | Tabelas (SQLAlchemy) |
+| `backend/validators/` | Validação da entrada (Pydantic) |
+| `database/` | Script de criação do banco, migrations e dados fictícios |
+| `frontend/` | Páginas HTML, CSS e JavaScript |
+| `tests/` | Testes unitários, de integração e de rotas |
+| `docs/` | ADRs, Metas e demais documentos |
+
+## Comandos úteis
+
+| Comando | O que faz |
+|---|---|
+| `alembic upgrade head` | Aplica as migrations pendentes |
+| `alembic revision --autogenerate -m "descricao"` | Gera uma migration a partir dos modelos (sempre revisar) |
+| `alembic current` | Mostra em qual migration o banco está |
+| `python -m pytest` | Roda todos os testes |
+| `python -m backend.server.main` | Sobe a aplicação em modo de desenvolvimento |

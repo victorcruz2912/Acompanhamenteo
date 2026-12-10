@@ -1,0 +1,8 @@
+﻿codigo;descricao;responsavel;momento_do_registro;ordem_etapa
+DIS;Distribuição das fichas do dia às equipes, por prioridade e dificuldade;Chefe do núcleo;Início do dia, até 08:30;1
+RED;Redistribuição das fichas aos buscadores (inicia a contagem do tempo de busca);Líder de equipe;30 min após a entrada do buscador, ou quando a ficha é repassada durante o dia;2
+REC;Recebimento do processo encontrado e conferência com a ficha (conforme ou divergente);Líder de equipe;Quando o buscador entrega o processo;3
+DEV;Devolução da ficha não encontrada no dia;Líder de equipe;30 min antes do fim do horário do buscador;3
+ENC;Encaminhamento dos processos encontrados ao chefe;Líder de equipe;Fim do turno, ou logo após a conferência se a ficha for URGENTE;4
+COM;Comunicado à área solicitante de que o processo está pronto para retirada;Chefe do núcleo;Após receber o processo do líder;5
+PER;Registro de processo não localizado;Chefe do núcleo;Após 5 dias de tentativa sem encontrar;6

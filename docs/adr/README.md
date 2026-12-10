@@ -1,0 +1,32 @@
+# Registro de Decisões de Arquitetura (ADRs)
+
+Cada arquivo desta pasta registra **uma** decisão importante do projeto: o
+contexto, as alternativas avaliadas, a escolha feita e suas consequências.
+O porquê do formato está na [ADR-0001](0001-registrar-decisoes-com-adr.md).
+
+As ADRs 0001 a 0008 foram decididas entre 07 e 09/12/2026, em um repositório anterior,
+e tiveram a data atualizada para 10/12/2026 a pedido da comissão. A data original de
+cada uma está registrada no próprio arquivo, no campo "Decisão original".
+
+Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número livre.
+
+| Nº | Decisão | Status | Data |
+|---|---|---|---|
+| [0001](0001-registrar-decisoes-com-adr.md) | Registrar decisões com ADRs no formato MADR | aceita | 2026-12-10 |
+| [0002](0002-monolito-em-camadas.md) | Adotar monólito em camadas organizado por tipo técnico | aceita | 2026-12-10 |
+| [0003](0003-framework-web-flask.md) | Usar Flask como framework web | aceita | 2026-12-10 |
+| [0004](0004-banco-de-dados-postgresql.md) | Usar PostgreSQL como banco de dados | aceita (execução com Docker substituída pela 0007) | 2026-12-10 |
+| [0005](0005-acesso-a-dados-sqlalchemy-alembic.md) | Usar SQLAlchemy para acesso a dados e Alembic para migrations | aceita | 2026-12-10 |
+| [0006](0006-validacao-de-entrada-pydantic.md) | Usar Pydantic para validar e normalizar os dados de entrada | aceita | 2026-12-10 |
+| [0007](0007-postgresql-instalado-sem-docker.md) | Executar o PostgreSQL 17 instalado diretamente, sem Docker | aceita | 2026-12-10 |
+| [0008](0008-testes-com-pytest.md) | Usar pytest para os testes automatizados | aceita | 2026-12-10 |
+| [0009](0009-politica-de-tratamento-dos-dados.md) | Tratar os problemas da base sem apagar registros, com status e motivo | aceita | 2026-12-10 |
+| [0010](0010-fichas-em-aberto-no-tempo-de-busca.md) | Contar as fichas em aberto até o fim do período, separadas das encontradas | aceita | 2026-12-10 |
+
+## Próximas decisões previstas
+
+| Nº | Decisão a tomar |
+|---|---|
+| 0011 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
+| 0012 | Regra de disparidade: como sinalizar alguém fora do padrão do grupo |
+| 0013 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |

@@ -1,0 +1,23 @@
+# Dependências do projeto, com versões FIXAS (==).
+# Versão fixa garante que todos instalem exatamente o mesmo conjunto,
+# evitando o "na minha máquina funciona". Requer Python 3.11 ou superior.
+#
+# Instalação:  pip install -r requirements.txt
+
+# --- Aplicação web (ADR-0003) ---
+Flask==3.1.3
+
+# --- Banco de dados (ADR-0004, ADR-0005, ADR-0007) ---
+SQLAlchemy==2.1.10        # acesso ao banco (modelos e consultas)
+psycopg[binary]==3.3.10   # driver que conecta o Python ao PostgreSQL
+alembic==1.20.1           # migrations (histórico de mudanças das tabelas)
+
+# --- Validação de entrada (ADR-0006) ---
+pydantic==2.14.4
+
+# --- Configuração ---
+python-dotenv==1.2.4      # lê o arquivo .env e carrega as variáveis de ambiente
+
+# --- Testes (ADR-0008) ---
+pytest==9.2.0
+pytest-cov==7.1.0         # mede a cobertura dos testes

@@ -1,0 +1,30 @@
+# =====================================================================
+# Arquivos que o Git deve IGNORAR (não vão para o repositório).
+# =====================================================================
+
+# --- Segredos ---
+# O .env tem senhas reais. Só o modelo (.env.example) é versionado.
+.env
+
+# --- Ambiente virtual do Python ---
+# Cada pessoa cria o seu com "python -m venv .venv"; não se versiona.
+.venv/
+venv/
+
+# --- Arquivos gerados pelo Python ---
+__pycache__/
+*.pyc
+
+# --- Testes e cobertura ---
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Relatórios gerados pela aplicação ---
+saida/
+
+# --- Editores e sistema operacional ---
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
