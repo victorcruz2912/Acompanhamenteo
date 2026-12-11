@@ -19,4 +19,4 @@ class Ausencia(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     id_colaborador: Mapped[str] = mapped_column(ForeignKey("colaborador.id_colaborador"))
     data: Mapped[date] = mapped_column(Date)
-    tipo: Mapped[str] = mapped_column(String(20))
+    tipo: Mapped[str] = mapped_column(String)

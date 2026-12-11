@@ -1,4 +1,11 @@
+"""
+parametros.py: parâmetros das regras de negócio, em um único lugar.
 
+Por que existe: o desafio exige que a solução funcione com qualquer base que siga
+o dicionário, "sem valores fixos no código ou nas fórmulas". Os valores abaixo NÃO
+são dados da base (nomes, fichas, datas): são definições do próprio dicionário de
+dados ou premissas documentadas. Se a regra mudar, muda-se aqui, e não no código.
+"""
 
 # --- Códigos das etapas do fluxo (dicionário, seção 3) ---
 DIS = "DIS"  # Distribuição: chefe -> equipe
@@ -20,6 +27,11 @@ FUNCAO_LIDER = "Líder de equipe"
 TENTATIVAS_PARA_PER = 5          # fluxo, item 7: PER após 5 dias de tentativa
 MINUTOS_RED_APOS_ENTRADA = 30    # tipos_atividade: RED "30 min após a entrada do buscador"
 MINUTOS_DEV_ANTES_DO_FIM = 30    # tipos_atividade: DEV "30 min antes do fim do horário"
+
+# --- Ações possíveis numa ocorrência de tratamento (ADR-0011 e ADR-0012) ---
+# Usadas pelo tratamento e por uma restrição CHECK no banco: uma ação fora desta
+# lista é recusada pelo próprio banco.
+ACOES_DE_OCORRENCIA = ("corrigido", "descartado", "imputado", "inferido", "sinalizado", "cobertura", "inserido")
 
 # --- Premissa nossa (documentada em docs/regras-de-negocio.md) ---
 # Quando o período não é informado na importação, ele é inferido: entram as semanas
