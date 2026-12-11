@@ -17,6 +17,7 @@ COM = "COM"  # Comunicado ao solicitante
 PER = "PER"  # Não localizado
 
 ETAPAS_DE_BUSCA = {RED, REC, DEV}  # etapas que têm buscador (dicionário: id_buscador)
+ETAPAS_UNICAS_DA_FICHA = {DIS, ENC, COM, PER}  # ocorrem uma vez por ficha (fluxo; ADR-0014, P2)
 
 # --- Valores definidos no dicionário ---
 CONFORME = "conforme"
