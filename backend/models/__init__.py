@@ -1,4 +1,7 @@
-
+"""
+Pacote de modelos (tabelas). Cada modelo é importado aqui para que o Alembic
+o encontre ao gerar migrations (ver database/migrations/env.py).
+"""
 from backend.models.ausencia import Ausencia  # noqa: F401
 from backend.models.base import Base  # noqa: F401
 from backend.models.colaborador import Colaborador  # noqa: F401

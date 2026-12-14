@@ -20,13 +20,17 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0006](0006-validacao-de-entrada-pydantic.md) | Usar Pydantic para validar e normalizar os dados de entrada | aceita | 2026-12-10 |
 | [0007](0007-postgresql-instalado-sem-docker.md) | Executar o PostgreSQL 17 instalado diretamente, sem Docker | aceita | 2026-12-10 |
 | [0008](0008-testes-com-pytest.md) | Usar pytest para os testes automatizados | aceita | 2026-12-10 |
-| [0009](0009-politica-de-tratamento-dos-dados.md) | Tratar os problemas da base sem apagar registros, com status e motivo | aceita | 2026-12-10 |
+| [0009](0009-politica-de-tratamento-dos-dados.md) | Tratar os problemas da base sem apagar registros, com status e motivo | substituída pela 0011 | 2026-12-10 |
 | [0010](0010-fichas-em-aberto-no-tempo-de-busca.md) | Contar as fichas em aberto até o fim do período, separadas das encontradas | aceita | 2026-12-10 |
+| [0011](0011-tratamento-no-nivel-do-campo.md) | Tratar os problemas no nível do campo, usando o fluxo da ficha como evidência | aceita (RN-021 alterada pela 0012; RN-018 refinada pela 0014) | 2026-12-11 |
+| [0012](0012-inserir-red-ausente.md) | Inserir a RED ausente como registro gerado pelo tratamento | aceita | 2026-12-11 |
+| [0013](0013-estrategia-de-branches.md) | Usar GitHub Flow, com uma branch por Meta de desenvolvimento | aceita | 2026-12-11 |
+| [0014](0014-representante-etapas-unicas-e-cadastro-por-campo.md) | Refinar o representante, tratar etapas únicas da ficha e aplicar o tratamento por campo ao cadastro | aceita | 2026-12-11 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0011 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
-| 0012 | Regra de disparidade: como sinalizar alguém fora do padrão do grupo |
-| 0013 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
+| 0015 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
+| 0016 | Regra de disparidade: como sinalizar alguém fora do padrão do grupo |
+| 0017 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |

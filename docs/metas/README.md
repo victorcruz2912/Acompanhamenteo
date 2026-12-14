@@ -22,10 +22,23 @@ e entende como o sistema chegou ao estado atual.
 
 ## Índice
 
-| Meta | Objetivo | Período |
-|---|---|---|
-| [01](Meta01.md) | Definir arquitetura, tecnologias e forma de documentação | 07/12 a 09/12/2026 |
-| [02](Meta02.md) | Base técnica funcionando (configuração, banco, aplicação, testes, CI) | 09/12/2026 |
+A partir da Meta 03, cada Meta é desenvolvida na sua branch e integrada à `main`
+por Pull Request ([ADR-0013](../adr/0013-estrategia-de-branches.md)). As Metas 01 e 02
+foram concluídas antes da adoção das branches: o resultado delas está no commit
+inicial do repositório, marcado pela tag `meta-02`.
+
+| Meta | Objetivo | Branch | Data alvo | Status |
+|---|---|---|---|---|
+| [01](Meta01.md) | Definir arquitetura, tecnologias e forma de documentação | commit inicial (tag `meta-02`) | 09/12 | concluída |
+| [02](Meta02.md) | Base técnica funcionando (configuração, banco, aplicação, testes, CI) | commit inicial (tag `meta-02`) | 09/12 | concluída |
+| [03](Meta03.md) | Modelo de dados e importação com tratamento dos dados | `meta/03-importacao` | 11/12 | concluída |
+| 04 | Indicadores (perguntas 1, 2, 5, 6, 7 e 8; tempo de busca) | `meta/04-indicadores` | 12/12 | planejada |
+| 05 | Alertas de disparidade (pergunta 3) | `meta/05-alertas` | 14/12 | planejada |
+| 06 | Controle de acesso e privacidade | `meta/06-acesso` | 15/12 | planejada |
+| 07 | Interface, filtros, acessibilidade e relatório | `meta/07-interface` | 16/12 | planejada |
+| 08 | Entrega: README, testes esperado × obtido, declaração de IA, revisão | `meta/08-entrega` | 17/12 | planejada |
+
+**Prazo final:** 18/12/2026, às 14h. Nenhum merge na `main` depois disso.
 
 ## Modelo
 

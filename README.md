@@ -21,6 +21,9 @@ relatório de rotina.
 
 Todas as decisões estão em [`docs/adr/`](docs/adr/README.md).
 O histórico da construção está em [`docs/metas/`](docs/metas/README.md).
+O modelo de dados, as regras e o tratamento da base estão em
+[`docs/modelo-de-dados.md`](docs/modelo-de-dados.md), [`docs/regras-de-negocio.md`](docs/regras-de-negocio.md)
+e [`docs/tratamento-dos-dados.md`](docs/tratamento-dos-dados.md).
 
 ## Pré-requisitos
 
@@ -84,7 +87,23 @@ O `.env` contém senhas e **nunca** vai para o repositório (está no `.gitignor
 alembic upgrade head
 ```
 
-### 6. Rodar os testes
+### 6. Importar a base
+
+```powershell
+python -m database.seeds.importar
+```
+
+Lê os 4 CSVs de `database/dados/`, aplica o tratamento dos dados e grava no banco.
+Ao final, mostra um resumo: lançamentos descartados e sinalizados, situação das fichas
+e a verificação de coerência. Para importar outra base com a mesma estrutura:
+
+```powershell
+python -m database.seeds.importar --pasta C:\caminho\da\outra\base
+```
+
+O período é inferido dos dados. Para informá-lo: `--inicio 2026-03-02 --fim 2026-03-15`.
+
+### 7. Rodar os testes
 
 ```powershell
 python -m pytest
@@ -92,7 +111,7 @@ python -m pytest
 
 Para ver também a cobertura: `python -m pytest --cov=backend --cov-report=term-missing`.
 
-### 7. Rodar a aplicação
+### 8. Rodar a aplicação
 
 ```powershell
 python -m backend.server.main
@@ -138,5 +157,6 @@ routes → controllers → services → repositories → PostgreSQL
 | `alembic upgrade head` | Aplica as migrations pendentes |
 | `alembic revision --autogenerate -m "descricao"` | Gera uma migration a partir dos modelos (sempre revisar) |
 | `alembic current` | Mostra em qual migration o banco está |
+| `python -m database.seeds.importar` | Importa a base (substitui a anterior) |
 | `python -m pytest` | Roda todos os testes |
 | `python -m backend.server.main` | Sobe a aplicação em modo de desenvolvimento |

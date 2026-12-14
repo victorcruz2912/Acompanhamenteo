@@ -13,6 +13,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from backend.config.ambiente import Configuracao
 from backend.server.app import RAIZ_DO_PROJETO, create_app
@@ -56,3 +58,22 @@ def app(banco_teste_migrado: str):
 def cliente(app):
     """Cliente de testes do Flask: faz requisições sem subir servidor (ADR-0003)."""
     return app.test_client()
+
+
+@pytest.fixture
+def sessao(banco_teste_migrado: str):
+    """
+    Sessão no banco de teste que DESFAZ tudo ao final (ADR-0008, regra 2).
+
+    O teste roda dentro de uma transação que nunca é confirmada: o que ele gravar
+    some no rollback, e o próximo teste encontra o banco como estava.
+    """
+    engine = create_engine(banco_teste_migrado)
+    conexao = engine.connect()
+    transacao = conexao.begin()
+    s = Session(bind=conexao, join_transaction_mode="create_savepoint")
+    yield s
+    s.close()
+    transacao.rollback()
+    conexao.close()
+    engine.dispose()
