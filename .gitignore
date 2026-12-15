@@ -28,3 +28,7 @@ saida/
 .idea/
 Thumbs.db
 .DS_Store
+
+# --- Contexto local do Claude Code ---
+# Instruções para o assistente; não fazem parte da entrega.
+CLAUDE.md
