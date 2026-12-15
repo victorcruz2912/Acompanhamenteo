@@ -1,0 +1,1 @@
+"""Validators: o formato válido de cada entrada (Pydantic, ADR-0006)."""
