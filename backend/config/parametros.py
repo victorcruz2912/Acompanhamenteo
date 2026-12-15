@@ -28,13 +28,20 @@ FUNCAO_LIDER = "Líder de equipe"
 TENTATIVAS_PARA_PER = 5          # fluxo, item 7: PER após 5 dias de tentativa
 MINUTOS_RED_APOS_ENTRADA = 30    # tipos_atividade: RED "30 min após a entrada do buscador"
 MINUTOS_DEV_ANTES_DO_FIM = 30    # tipos_atividade: DEV "30 min antes do fim do horário"
+DIAS_UTEIS = frozenset({0, 1, 2, 3, 4})  # regra 1: trabalho de segunda (0) a sexta (4)
+MINUTOS_DE_ALMOCO = 60           # regra 1 e campo inicio_almoco: "1 hora de almoço"
 
 # --- Ações possíveis numa ocorrência de tratamento (ADR-0011 e ADR-0012) ---
 # Usadas pelo tratamento e por uma restrição CHECK no banco: uma ação fora desta
 # lista é recusada pelo próprio banco.
 ACOES_DE_OCORRENCIA = ("corrigido", "descartado", "imputado", "inferido", "sinalizado", "cobertura", "inserido")
 
-# --- Premissa nossa (documentada em docs/regras-de-negocio.md) ---
+# --- Premissas nossas (documentadas em docs/regras-de-negocio.md) ---
 # Quando o período não é informado na importação, ele é inferido: entram as semanas
 # (segunda a domingo) que concentram pelo menos esta fração dos lançamentos.
 FRACAO_MINIMA_DA_SEMANA = 0.05
+
+# Pergunta 4 (ADR-0015): ações que registram uma situação VÁLIDA, e não um problema
+# de qualidade. A cobertura (RN-017) é o chefe registrando no lugar de um líder
+# ausente, como prevê a regra 4 do dicionário.
+ACOES_SEM_PROBLEMA = frozenset({"cobertura"})
