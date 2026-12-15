@@ -1,0 +1,151 @@
+# Regras de negócio, cálculos e premissas
+
+Este documento reúne as regras aplicadas pela solução. Para cada uma: o que diz,
+de onde vem, onde está no código e qual teste a comprova.
+
+Há dois tipos de regra:
+
+- **Regras do dicionário (1 a 7):** definidas pela comissão no dicionário de dados.
+- **Regras RN-xxx:** escritas por nós para aplicar as regras do dicionário ou para decidir
+  o que o dicionário não define. Cada uma indica a sua origem. O porquê de cada decisão
+  está nas ADRs citadas.
+
+## 1. Regras do dicionário
+
+| Nº | Regra | Onde é aplicada |
+|---|---|---|
+| 1 | Trabalho de segunda a sexta, das 08h às 17h, com 1h de almoço individual | RN-005, RN-020; dias úteis, jornada e almoço nos indicadores (seção 4) |
+| 2 | Buscadores têm folga semanal; folgas e férias em `ausencias.csv` | RN-019, RN-023; dias disponíveis nos indicadores (seção 4) |
+| 3 | Equipe 1 na Área 1 e Equipe 2 na Área 2, com exceções; `area` indica onde a ficha foi buscada | RN-022 |
+| 4 | Líderes e chefe buscam quando falta alguém e na 5ª tentativa; o chefe cobre o líder em férias | RN-015, RN-017 |
+| 5 | Cada dia em que a ficha é buscada conta como uma tentativa, mesmo com resultado divergente | Cálculo de tentativas (seção 3) |
+| 6 | Tempo de busca em horas corridas, da 1ª RED ao REC conforme | Cálculo do tempo de busca (seção 3) |
+| 7 | Ficha encontrada = tem REC com conferência conforme | Situação da ficha (seção 3); solicitação atendida (seção 4, pergunta 8) |
+
+## 2. Regras de tratamento dos dados
+
+Decididas na [ADR-0011](adr/0011-tratamento-no-nivel-do-campo.md) (que substitui a ADR-0009),
+na [ADR-0012](adr/0012-inserir-red-ausente.md) e na
+[ADR-0014](adr/0014-representante-etapas-unicas-e-cadastro-por-campo.md). Código: `backend/services/tratamento.py`.
+Testes: `tests/unitarios/test_tratamento.py` (funções `test_rnXXX_...`).
+
+| Regra | Situação | Tratamento | Origem no dicionário |
+|---|---|---|---|
+| RN-001 | Código de atividade com espaços ou minúsculas | Padronizado | `codigo_atividade` é um código de `tipos_atividade` |
+| RN-002 | Data `dd/mm/aaaa` | Convertida para `aaaa-mm-dd` | Seção 1: formato das datas |
+| RN-024 | Ficha, código ou data ausente ou irreconhecível | Descartado | Campos essenciais do lançamento |
+| RN-003 | Cópia exata de outra linha | Descartado; mantida a primeira | Seção 1: a base pode conter duplicados |
+| RN-004 | Data fora do período de referência | Descartado | Seção 1: período da base |
+| RN-005 | Data em sábado ou domingo | Descartado | Regra 1 |
+| RN-018 | Etapa repetida: REC ou DEV (mesmo resultado) na mesma ficha e dia; ou DIS, ENC, COM ou PER na mesma ficha, em qualquer dia | Descartado como redundante; vale o representante: o registro sem defeitos (hora, buscador e responsável válidos) e, entre iguais, o mais cedo | Regra 7 e fluxo (etapas que ocorrem uma vez) |
+| RN-021 | REC ou DEV num dia sem RED | RED **inserida** como registro gerado, no horário padrão | Fluxo, itens 2 a 4 |
+| RN-020 | Hora vazia, fora do expediente ou antes da RED do dia | Hora desconsiderada; completada só na RED inicial do dia e na DEV; nunca no REC | Regra 1; `momento_do_registro` |
+| RN-019 | Buscador inexistente, ausente, antes da `data_inicio` ou diferente de quem tinha a ficha | Crédito a quem tinha a ficha pela RED; sem RED, "não identificado" | `id_buscador`; fluxo, item 2 |
+| RN-022 | Área diferente da área da RED do dia | Vale a área da RED | `area`: onde foi buscada no dia |
+| RN-023 | Responsável ausente ou inexistente | Evento válido, sem crédito ao responsável | Regras 2 e 4 |
+| RN-010 | Mesmo `id_lancamento` em registros diferentes | Ambos mantidos (chave própria) | `id_lancamento` |
+| RN-013 | COM sem ENC | Sinalizado | Fluxo, itens 5 e 6 |
+| RN-014 | Prioridade diferente da predominante da ficha | Usa-se a predominante | "Prioridade marcada na ficha" |
+| RN-015 | PER sem as tentativas exigidas ou sem líder na última | Sinalizado | Fluxo, item 7; regra 4 |
+| RN-016 | REC conforme em mais de um dia | Vale o primeiro | Regra 7 |
+| RN-017 | Etapa registrada por outra função | Válido se cobre ausência da função esperada; senão, sinalizado | Regra 4 |
+
+**Ordem de aplicação:** formato (001, 002, 024) → descartes (003, 004, 005) → redundantes (018)
+→ RED ausente (021) → campos (020, 019, 022, 023) → sinalizações (010, 013 a 017).
+
+### Regras retiradas
+
+Os números de regra são **identificadores permanentes**: quando uma regra é substituída, o número
+dela é aposentado, e não reaproveitado. Assim, qualquer menção antiga continua apontando para a
+mesma regra. Por isso a numeração tem lacunas.
+
+| Regra | O que dizia (ADR-0009) | Substituída por | Motivo |
+|---|---|---|---|
+| RN-006 | Buscador inexistente: descartar o registro | RN-018 e RN-019 | O evento pode ser real; só o crédito está errado (ex.: F00008) |
+| RN-007 | Buscador ausente no dia: descartar | RN-018 e RN-019 | Idem |
+| RN-008 | Buscador antes da data de início: descartar | RN-018 e RN-019 | Idem |
+| RN-009 | REC antes da primeira RED: descartar | RN-018 e RN-020 | Uma hora vazia era lida como "antes" (ex.: F00097) |
+| RN-011 | Hora vazia: manter | RN-020 | O tratamento depende da etapa |
+| RN-012 | Hora fora do expediente: sinalizar | RN-020 | Idem |
+
+## 3. Cálculos sobre as fichas
+
+Código: `backend/services/fichas.py`. Usam apenas lançamentos **válidos** (não descartados).
+
+| Cálculo | Definição | Origem |
+|---|---|---|
+| Situação | **Encontrada** se tem REC conforme; senão **não localizada** se tem PER; senão **em aberto** | Regra 7; fluxo, item 7 |
+| Tentativas | Número de dias com evento de busca válido (RED, REC ou DEV) | Regra 5 |
+| Início da busca | Data e hora da 1ª RED da ficha | Regra 6 |
+| Tempo de busca | Horas corridas do início da busca ao REC conforme; **indeterminado** se o REC não tem hora | Regra 6; RN-020 |
+| Tempo das fichas em aberto | Do início da busca até o fim do período (00h00 do dia seguinte à data final), como tempo **mínimo** | [ADR-0010](adr/0010-fichas-em-aberto-no-tempo-de-busca.md) |
+| Coerência | Toda ficha com COM precisa estar encontrada; a importação informa qualquer exceção | ADR-0011 |
+
+## 4. Indicadores (perguntas do desafio)
+
+Decididos na [ADR-0015](adr/0015-definicoes-dos-indicadores.md). Código: `backend/services/indicadores.py`,
+com `jornada.py` (dias e horas disponíveis) e `horas_de_busca.py` (tempo em busca). Testes:
+`tests/unitarios/test_indicadores.py`, `test_horas_de_busca.py` e `test_jornada.py`, com casos
+calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py`, com a base fornecida.
+
+**Regras comuns:**
+- entram os lançamentos válidos (os sinalizados entram, os descartados não);
+- **dia útil:** segunda a sexta;
+- **dia disponível de uma pessoa:** dia útil, a partir da `data_inicio`, sem ausência;
+- **horas disponíveis:** dias disponíveis × `jornada_diaria_h`;
+- **semana:** de segunda a domingo, numerada a partir do início do período;
+- o filtro de período precisa estar dentro do período importado.
+
+| Pergunta | Indicador | Como é calculado |
+|---|---|---|
+| 1 | Produção por pessoa, dia, semana e tipo | Lançamentos válidos contados por pessoa, em dois papéis: **buscador** (RED, REC e DEV em que buscou) e **responsável** (etapas que registrou). O REC é separado pelo resultado da conferência. A RED inserida (RN-021) conta só para o buscador. Também é mostrada a produção por hora disponível |
+| 2 | Semana 2 × semana 1 | Quantidades dos dois períodos e taxa por hora disponível. A variação % é a da taxa, com a semana 1 como referência; é "não calculável" se a referência é zero. Os totais por função somam as quantidades e as horas de todas as pessoas da função |
+| 3 | Fora do padrão do grupo | Meta 05 (ADR-0016) |
+| 4 | Qualidade da base | Linhas do arquivo com pelo menos um tratamento, **exceto a cobertura** (RN-017), que é uma situação válida. Cada linha conta uma vez: descartada; senão, sinalizada; senão, corrigida. Também mostra os registros inseridos e as contagens por regra. Vale para a base inteira |
+| 5 | Jornada registrada em produção | Horas em que a pessoa estava com **pelo menos uma ficha** em busca, dentro do expediente e sem o almoço, divididas pelas horas disponíveis. A busca vai da RED até o próximo evento da ficha no dia: REC, DEV ou repasse. O máximo pelo fluxo é 7 de 8 h (87,5%) |
+| 6 | Distribuição das horas | As horas da pergunta 5 divididas pelo evento que encerrou cada busca. Cada minuto é dividido igualmente entre as fichas que a pessoa tinha naquele minuto. O restante da jornada aparece como "sem busca registrada" |
+| 7 | Dias sem lançamento e sem ausência | Dia útil, com a pessoa já na equipe, sem ausência e sem nenhum lançamento válido, nem como buscador, nem como responsável |
+| 8 | Atendidas × não atendidas | **Atendida:** encontrada no período (REC conforme, regra 7), com quantas já foram comunicadas (COM). **Não atendida:** PER no período. **Em aberto** no fim do período: à parte. A situação é calculada na data final do filtro. O tempo médio segue a ADR-0010 |
+
+**Casos-limite:**
+
+| Situação | Tratamento |
+|---|---|
+| Evento de busca sem hora na ficha, no dia | Busca **indeterminada**: fica fora das horas e é contada à parte |
+| RED sem REC, DEV ou repasse no mesmo dia | Idem |
+| RED sem buscador identificado (RN-019) | Idem |
+| Pessoa sem jornada no cadastro | Horas disponíveis "não calculáveis"; fica fora das somas e é contada à parte |
+| Pessoa sem expediente no cadastro | Horas em busca "não calculáveis"; idem |
+| Referência zero na comparação | Variação "não calculável"; vale a diferença absoluta |
+| Período importado com uma semana só | A comparação exige que os dois períodos sejam informados |
+| Filtro fora do período importado, ou com início depois do fim | Recusado, com uma mensagem que explica o motivo |
+
+## 5. Premissas (decisões onde o dicionário não define)
+
+| Premissa | Decisão | Motivo |
+|---|---|---|
+| Período de referência | Informado na importação (`--inicio`/`--fim`) ou inferido: semanas (segunda a domingo) com ao menos 5% dos lançamentos | A base de verificação pode ter outro período; datas isoladas não devem esticá-lo |
+| Nova importação | Substitui a base anterior | Uma base por vez; evita misturar a base fornecida com a de verificação |
+| Fichas em aberto no tempo médio | Contadas até o fim do período, separadas das encontradas | Regra deixada em aberto (seção 5 do dicionário); ADR-0010 |
+| Quem tinha a ficha | Buscador da última RED do dia até o momento do evento; RED sem hora conhecida é considerada posterior às de hora conhecida | Só repasses no meio do dia ficam sem horário padrão |
+| Prioridade em empate | Vale a do primeiro lançamento da ficha | Critério estável e reproduzível |
+| Valores inválidos nas tabelas de apoio | Só o identificador é essencial (colaborador: id; tipo: código de 3 letras; ausência: id e data). Sem ele, a linha é ignorada. Os demais campos inválidos ficam vazios, com aviso, e a linha continua valendo. O expediente é um conjunto: se não fecha, os três horários ficam vazios ([ADR-0014](adr/0014-representante-etapas-unicas-e-cadastro-por-campo.md)) | Um único campo errado não pode apagar uma pessoa ou um tipo de atividade |
+| Campo vazio no cadastro | Expediente vazio: usa o expediente geral (menor entrada e maior saída conhecidas). Data de início vazia: a verificação de entrada não se aplica. Função vazia: a pessoa não é reconhecida como líder ou chefe, e a RN-017 não se aplica aos registros dela | Substitutos documentados, testados um a um |
+| Função responsável de uma etapa que nenhum colaborador tem | Aviso na importação; a etapa é mantida | Revela diferenças de grafia (ex.: "Lider" sem acento), que afetariam a RN-017 |
+| Identificador do lançamento que não é número ou não cabe num inteiro de 64 bits | Fica vazio em `id_lancamento_origem`; o valor original continua em `valores_originais` | O identificador é só informação; a chave do lançamento é própria |
+| Feriados | Não são considerados: a base não os informa. Um feriado apareceria como dia útil sem registro (pergunta 7) | Limitação documentada |
+| Fichas simultâneas na pergunta 6 | O tempo de cada minuto é dividido igualmente entre as fichas que a pessoa tinha | A base não diz em qual ficha a pessoa estava trabalhando |
+| Tempo de coordenação de líderes e chefe | Não é medido: essas etapas são registradas como momentos, sem duração | A base não tem a duração das atividades |
+| RED inserida pelo tratamento, no papel de responsável | Não conta como produção | Ninguém a registrou |
+| Arredondamento | Escolar (o 5 sobe), só no resultado final; as contas usam frações exatas | Quem confere à mão chega ao mesmo número |
+
+## 6. Parâmetros
+
+Os valores que vêm do dicionário ou de premissas ficam em `backend/config/parametros.py`,
+e não espalhados pelo código:
+- os códigos das etapas;
+- 5 tentativas para PER;
+- 30 minutos após a entrada (RED) e antes do fim (DEV);
+- os dias úteis (segunda a sexta) e a duração do almoço (1 hora);
+- as ações que não contam como problema de qualidade (a cobertura);
+- a fração mínima para inferir o período.
