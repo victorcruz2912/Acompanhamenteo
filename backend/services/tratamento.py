@@ -299,7 +299,7 @@ def _rn004_rn005_datas(lancs, periodo: Periodo) -> None:
         if not periodo.contem(l.data):
             l.descartar("RN-004", f"Data {l.data:%d/%m/%Y} fora do período "
                                   f"{periodo.inicio:%d/%m/%Y} a {periodo.fim:%d/%m/%Y}")
-        elif l.data.weekday() >= 5:
+        elif l.data.weekday() not in P.DIAS_UTEIS:
             l.descartar("RN-005", f"Data {l.data:%d/%m/%Y} cai em fim de semana (regra 1 do dicionário)")
 
 

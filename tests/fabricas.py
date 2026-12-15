@@ -12,6 +12,7 @@ Período: 02/03/2026 (segunda) a 15/03/2026 (domingo).
 """
 from datetime import date, time
 
+from backend.services.importacao_service import BaseTratada
 from backend.services.leitura_csv import Cadastro
 from backend.services.tratamento import Periodo, tratar
 from backend.validators.csv_schemas import AusenciaEntrada, ColaboradorEntrada, LancamentoEntrada, TipoAtividadeEntrada
@@ -72,6 +73,11 @@ class Linhas:
 
     def tratar(self):
         return tratar(self.lista, cadastro(), PERIODO)
+
+    def base(self) -> BaseTratada:
+        """A base completa (cadastro + lançamentos tratados), no formato que a importação produz."""
+        cad = cadastro()
+        return BaseTratada("teste", {}, PERIODO, cad, tratar(self.lista, cad, PERIODO))
 
 
 def ocorrencias(lancamento, regra=None):
