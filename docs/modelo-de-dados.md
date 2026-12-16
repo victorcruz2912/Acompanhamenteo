@@ -2,8 +2,9 @@
 
 Este documento descreve como os dados foram organizados e relacionados no banco
 (PostgreSQL, [ADR-0004](adr/0004-banco-de-dados-postgresql.md)). As tabelas são
-criadas pela migration `database/migrations/versions/0001_tabelas_do_modelo_de_dados.py`
-e descritas em código em `backend/models/`.
+criadas pelas migrations em `database/migrations/versions/` (0001: as tabelas da base;
+0002: a tabela de usuários, [ADR-0018](adr/0018-controle-de-acesso.md)) e descritas em código
+em `backend/models/`.
 
 ## Diagrama
 
@@ -85,6 +86,14 @@ erDiagram
         string valor_usado
         string descricao
     }
+    USUARIO {
+        int id PK
+        string login UK
+        string perfil
+        string senha_hash
+        int falhas_seguidas
+        timestamptz bloqueado_ate
+    }
 
 ## Tabelas
 
@@ -97,6 +106,7 @@ erDiagram
 | `ficha` | producao.csv | Cada ficha de busca, com a prioridade consolidada |
 | `lancamento` | producao.csv | Cada linha do arquivo, com os valores usados e as decisões do tratamento |
 | `ocorrencia` | gerada | Os motivos de cada tratamento, uma linha por regra aplicada |
+| `usuario` | `.env`, pelo comando `criar_usuarios` | Quem pode entrar no sistema: login, perfil, hash da senha e o estado do bloqueio por tentativas ([ADR-0018](adr/0018-controle-de-acesso.md)). Não se liga às outras tabelas e não é apagada por uma nova importação |
 
 ## Decisões de modelagem
 
@@ -162,6 +172,9 @@ O banco recusa dados incoerentes, mesmo que o código erre. Cada restrição tem
 | `ocorrencia` | `uq_ocorrencia_id_lancamento_regra` | Uma regra é aplicada no máximo uma vez a cada lançamento |
 | `ocorrencia` | `ck_ocorrencia_acao_valida` | A ação é uma das previstas em `parametros.ACOES_DE_OCORRENCIA` |
 | `ocorrencia` | `ck_ocorrencia_regra_no_formato` | A regra começa com "RN-" seguido de 3 caracteres |
+| `usuario` | `uq_usuario_login` | Cada login existe uma vez |
+| `usuario` | `ck_usuario_perfil_valido` | O perfil é um dos previstos em `parametros.PERFIS` |
+| `usuario` | `ck_usuario_falhas_nao_negativas` | O contador de senhas erradas nunca fica abaixo de zero |
 
 As restrições de `colaborador` repetem as validações de entrada: uma linha inválida vira aviso
 antes de chegar ao banco, e o banco é a última linha de defesa.
@@ -173,7 +186,7 @@ Um teste comprova esse caso.
 
 **Atenção na manutenção:** o `alembic revision --autogenerate` **não** detecta mudanças em
 restrições CHECK. Se uma delas mudar nos modelos, a migration precisa ser escrita à mão.
-O teste das ações aponta a divergência.
+Os testes das ações e dos perfis apontam a divergência.
 
 ## Índices
 

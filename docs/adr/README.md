@@ -13,7 +13,7 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | Nº | Decisão | Status | Data |
 |---|---|---|---|
 | [0001](0001-registrar-decisoes-com-adr.md) | Registrar decisões com ADRs no formato MADR | aceita | 2026-12-10 |
-| [0002](0002-monolito-em-camadas.md) | Adotar monólito em camadas organizado por tipo técnico | aceita | 2026-12-10 |
+| [0002](0002-monolito-em-camadas.md) | Adotar monólito em camadas organizado por tipo técnico | aceita (item 6, autenticação fora do escopo, substituído pela 0018) | 2026-12-10 |
 | [0003](0003-framework-web-flask.md) | Usar Flask como framework web | aceita | 2026-12-10 |
 | [0004](0004-banco-de-dados-postgresql.md) | Usar PostgreSQL como banco de dados | aceita (execução com Docker substituída pela 0007) | 2026-12-10 |
 | [0005](0005-acesso-a-dados-sqlalchemy-alembic.md) | Usar SQLAlchemy para acesso a dados e Alembic para migrations | aceita | 2026-12-10 |
@@ -29,12 +29,12 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0015](0015-definicoes-dos-indicadores.md) | Definir como cada indicador é calculado | aceita | 2026-12-14 |
 | [0016](0016-regra-de-disparidade.md) | Sinalizar quem está fora do padrão comparando as encontradas com as esperadas pela área | aceita (taxa da área e mínimos substituídos pela 0017) | 2026-12-15 |
 | [0017](0017-comparar-com-os-colegas-e-separar-os-minimos.md) | Comparar cada pessoa só com os colegas e separar os mínimos da pessoa e da área | aceita | 2026-12-16 |
+| [0018](0018-controle-de-acesso.md) | Controlar o acesso com dois perfis, senhas com hash, bloqueio por tentativas e sessão que expira | aceita | 2026-12-16 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0018 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
 | 0019 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
 
 As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;

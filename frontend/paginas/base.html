@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} | Produtividade do núcleo de desarquivamento</title>
+</head>
+<body>
+  <header>
+    <p><strong>Produtividade do núcleo de desarquivamento</strong></p>
+    {% if usuario %}
+      <p>Conectado como <strong>{{ usuario.login }}</strong> (perfil {{ usuario.nome_do_perfil }}).</p>
+      <form method="post" action="{{ url_for('acesso.sair') }}">
+        <button type="submit">Sair</button>
+      </form>
+    {% endif %}
+  </header>
+  <main>
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>

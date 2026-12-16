@@ -198,4 +198,7 @@ e não espalhados pelo código:
 - as ações que não contam como problema de qualidade (a cobertura);
 - a fração mínima para inferir o período;
 - a função comparada na pergunta 3 (`Buscador`), o limite de disparidade (40%) e os mínimos para
-  comparar: 10 tentativas da pessoa, 10 tentativas dos colegas na área e 3 pessoas (ADR-0016 e ADR-0017).
+  comparar: 10 tentativas da pessoa, 10 tentativas dos colegas na área e 3 pessoas (ADR-0016 e ADR-0017);
+- o controle de acesso (ADR-0018): os perfis (`gestor` e `consulta`), a regra de senha (de 8 a 128
+  caracteres, com letra e número), o bloqueio (5 senhas erradas seguidas bloqueiam por 15 minutos)
+  e a expiração da sessão (30 minutos sem uso). O que cada perfil vê está na ADR-0018, D1.

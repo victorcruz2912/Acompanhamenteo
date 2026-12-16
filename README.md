@@ -78,6 +78,9 @@ Abra o `.env` e:
 - troque `SUA_SENHA_AQUI` (nas duas URLs) pela senha escolhida no passo 3;
 - troque `SECRET_KEY` por uma chave gerada com:
   `python -c "import secrets; print(secrets.token_hex(32))"`
+  (a aplicação não sobe com a chave de exemplo);
+- preencha `GESTOR_SENHA` e `CONSULTA_SENHA` (pelo menos 8 caracteres, com letra e número).
+  Os logins já vêm preenchidos (`chefe` e `consulta`) e podem ser trocados. Elas são usadas no passo 7.
 
 O `.env` contém senhas e **nunca** vai para o repositório (está no `.gitignore`).
 
@@ -103,7 +106,24 @@ python -m database.seeds.importar --pasta C:\caminho\da\outra\base
 
 O período é inferido dos dados. Para informá-lo: `--inicio 2026-03-02 --fim 2026-03-15`.
 
-### 7. Rodar os testes
+### 7. Criar os usuários
+
+```powershell
+python -m database.seeds.criar_usuarios
+```
+
+Cria os dois usuários do `.env`, gravando no banco só o hash da senha
+([ADR-0018](docs/adr/0018-controle-de-acesso.md)):
+
+| Perfil | Vê |
+|---|---|
+| Gestor (`GESTOR_LOGIN`) | Tudo, inclusive o alerta da pergunta 3, o tipo das ausências e a exportação |
+| Consulta (`CONSULTA_LOGIN`) | Os indicadores das perguntas 1, 2 e 4 a 8 |
+
+Depois disso, as senhas podem ser apagadas do `.env`. Para trocar uma senha (ou desbloquear um
+usuário depois de 5 senhas erradas), mude-a no `.env` e rode o comando de novo.
+
+### 8. Rodar os testes
 
 ```powershell
 python -m pytest
@@ -111,7 +131,7 @@ python -m pytest
 
 Para ver também a cobertura: `python -m pytest --cov=backend --cov-report=term-missing`.
 
-### 8. Rodar a aplicação
+### 9. Rodar a aplicação
 
 ```powershell
 python -m backend.server.main
@@ -126,6 +146,10 @@ Abra <http://127.0.0.1:5000/saude>. A resposta esperada é:
 Se aparecer `"banco": "indisponivel"`, confira se o serviço do PostgreSQL está
 rodando e se a senha no `.env` está correta.
 
+Depois, abra <http://127.0.0.1:5000/> e entre com um dos usuários criados no passo 7.
+Toda página, menos `/entrar` e `/saude`, exige login. A sessão expira depois de 30 minutos
+sem uso, e 5 senhas erradas seguidas bloqueiam o usuário por 15 minutos.
+
 ## Organização do código
 
 O fluxo de uma requisição atravessa as camadas sempre na mesma ordem
@@ -137,7 +161,7 @@ routes → controllers → services → repositories → PostgreSQL
 
 | Pasta | Responsabilidade |
 |---|---|
-| `backend/server/` | Cria a aplicação (`create_app`) e controla a sessão do banco por requisição |
+| `backend/server/` | Cria a aplicação (`create_app`), controla a sessão do banco por requisição e o controle de acesso (login, perfis, expiração) |
 | `backend/config/` | Lê o `.env` e cria a conexão com o banco |
 | `backend/routes/` | Liga cada URL ao controller (sem lógica) |
 | `backend/controllers/` | Recebe a requisição, monta as dependências, chama o service e responde |
@@ -158,5 +182,6 @@ routes → controllers → services → repositories → PostgreSQL
 | `alembic revision --autogenerate -m "descricao"` | Gera uma migration a partir dos modelos (sempre revisar) |
 | `alembic current` | Mostra em qual migration o banco está |
 | `python -m database.seeds.importar` | Importa a base (substitui a anterior) |
+| `python -m database.seeds.criar_usuarios` | Cria os usuários do `.env` (ou redefine a senha e desbloqueia) |
 | `python -m pytest` | Roda todos os testes |
 | `python -m backend.server.main` | Sobe a aplicação em modo de desenvolvimento |
