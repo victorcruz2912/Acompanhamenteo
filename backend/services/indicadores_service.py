@@ -66,6 +66,11 @@ class IndicadoresService:
                                  f"Use um destes: {', '.join(sorted(self.base().cadastro.tipos))}.")
         return codigo
 
+    def validar_filtros(self, inicio=None, fim=None, atividade=None) -> Periodo:
+        """Confere o período e a atividade de uma vez (FiltroInvalido) e devolve o período."""
+        self._atividade(atividade)
+        return self.periodo(inicio, fim)
+
     # --- Perguntas -----------------------------------------------------------
     def producao(self, inicio=None, fim=None, atividade=None) -> list[calc.LinhaProducao]:
         return calc.producao(self.base(), self.periodo(inicio, fim), self._atividade(atividade))
@@ -83,6 +88,10 @@ class IndicadoresService:
         else:
             ref, comp = self.periodo(*referencia), self.periodo(*comparado)
         return calc.comparar(self.base(), ref, comp, self._atividade(atividade))
+
+    def evolucao(self, inicio=None, fim=None, atividade=None) -> calc.Evolucao:
+        """Cada semana do período comparada com a anterior (a tela de relatórios usa esta)."""
+        return calc.evolucao(self.base(), self.periodo(inicio, fim), self._atividade(atividade))
 
     def qualidade(self) -> calc.Qualidade:
         return calc.qualidade(self.base())

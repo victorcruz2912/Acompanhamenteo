@@ -77,6 +77,20 @@ def test_base_de_uma_semana_so_exige_os_periodos():
         IndicadoresService(RepositorioFalso(base)).comparacao()
 
 
+def test_evolucao_usa_o_periodo_e_a_atividade_do_filtro():
+    evolucao = _servico().evolucao(date(2026, 3, 2), date(2026, 3, 15), atividade="rec")
+    assert len(evolucao.semanas) == 2
+    assert {x.atividade for x in evolucao.comparacoes[0].por_pessoa} == {"REC conforme"}
+
+
+def test_validar_filtros_confere_periodo_e_atividade():
+    assert _servico().validar_filtros(date(2026, 3, 9)) == Periodo(date(2026, 3, 9), date(2026, 3, 15))
+    with pytest.raises(FiltroInvalido, match="desconhecido"):
+        _servico().validar_filtros(atividade="XYZ")
+    with pytest.raises(FiltroInvalido, match="dentro da base"):
+        _servico().validar_filtros(fim=date(2026, 4, 1))
+
+
 def test_a_base_e_lida_uma_vez_por_instancia():
     servico = _servico()
     servico.producao()

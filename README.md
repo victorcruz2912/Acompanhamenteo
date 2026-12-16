@@ -147,6 +147,31 @@ Se aparecer `"banco": "indisponivel"`, confira se o serviço do PostgreSQL está
 rodando e se a senha no `.env` está correta.
 
 Depois, abra <http://127.0.0.1:5000/> e entre com um dos usuários criados no passo 7.
+A página inicial é o **gerador de relatório**
+([ADR-0019](docs/adr/0019-interface-dos-relatorios.md)):
+
+1. escolha os **filtros**: período, equipe, pessoa e tipo de atividade (em branco, vale tudo);
+2. marque os **assuntos**: pontos de atenção (só o Gestor), produção, evolução semana a semana,
+   tempo em busca, dias sem registro, solicitações e qualidade dos dados;
+3. clique em **Gerar relatório**.
+
+- **impressão:** o relatório gerado imprime sem o formulário, um assunto por folha (botão
+  "Imprimir ou salvar em PDF" ou Ctrl+P);
+- **CSV** (só o perfil Gestor): um link em cada tabela, com os filtros aplicados, pronto para o
+  Excel em português.
+
+Onde está a resposta de cada pergunta do desafio:
+
+| Pergunta | Assunto |
+|---|---|
+| 1 | Produção por pessoa, dia, semana e tipo de atividade |
+| 2 | Evolução semana a semana (com a base inteira: semana 2 × semana 1) |
+| 3 | Pontos de atenção: buscadores fora do padrão do grupo |
+| 4 | Qualidade dos dados (vem desmarcado: marque para ver) |
+| 5 e 6 | Tempo em busca e distribuição da jornada |
+| 7 | Dias sem lançamento e sem ausência |
+| 8 | Solicitações atendidas e não atendidas |
+
 Toda página, menos `/entrar` e `/saude`, exige login. A sessão expira depois de 30 minutos
 sem uso, e 5 senhas erradas seguidas bloqueiam o usuário por 15 minutos.
 
@@ -170,7 +195,7 @@ routes → controllers → services → repositories → PostgreSQL
 | `backend/models/` | Tabelas (SQLAlchemy) |
 | `backend/validators/` | Validação da entrada (Pydantic) |
 | `database/` | Script de criação do banco, migrations e dados fictícios |
-| `frontend/` | Páginas HTML, CSS e JavaScript |
+| `frontend/` | Páginas (modelos Jinja em `paginas/`), estilo da tela e da impressão (`css/`) e o botão de imprimir (`javascript/`) |
 | `tests/` | Testes unitários, de integração e de rotas |
 | `docs/` | ADRs, Metas e demais documentos |
 

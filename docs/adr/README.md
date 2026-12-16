@@ -30,15 +30,19 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0016](0016-regra-de-disparidade.md) | Sinalizar quem está fora do padrão comparando as encontradas com as esperadas pela área | aceita (taxa da área e mínimos substituídos pela 0017) | 2026-12-15 |
 | [0017](0017-comparar-com-os-colegas-e-separar-os-minimos.md) | Comparar cada pessoa só com os colegas e separar os mínimos da pessoa e da área | aceita | 2026-12-16 |
 | [0018](0018-controle-de-acesso.md) | Controlar o acesso com dois perfis, senhas com hash, bloqueio por tentativas e sessão que expira | aceita | 2026-12-16 |
+| [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita | 2026-12-16 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0019 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
+| 0020 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
 
 As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;
 por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido registrada).
 
 A ADR-0017, que ajustou a regra de disparidade, também não estava prevista; as decisões
 seguintes foram renumeradas outra vez (nenhuma delas tinha sido registrada).
+
+A interface dos relatórios (Meta 07) também não tinha uma ADR prevista e virou a 0019; a
+execução pela comissão passou a ser a 0020.

@@ -4,18 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{% endblock %} | Produtividade do núcleo de desarquivamento</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='javascript/imprimir.js') }}" defer></script>
 </head>
 <body>
-  <header>
-    <p><strong>Produtividade do núcleo de desarquivamento</strong></p>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <p class="sistema">{% if usuario %}<a href="{{ url_for('relatorios.gerar') }}">Produtividade do núcleo de desarquivamento</a>{% else %}Produtividade do núcleo de desarquivamento{% endif %}</p>
     {% if usuario %}
-      <p>Conectado como <strong>{{ usuario.login }}</strong> (perfil {{ usuario.nome_do_perfil }}).</p>
-      <form method="post" action="{{ url_for('acesso.sair') }}">
-        <button type="submit">Sair</button>
-      </form>
+      <div class="quem">
+        <p>Conectado como <strong>{{ usuario.login }}</strong> (perfil {{ usuario.nome_do_perfil }}).</p>
+        <form method="post" action="{{ url_for('acesso.sair') }}">
+          <button type="submit">Sair</button>
+        </form>
+      </div>
     {% endif %}
   </header>
-  <main>
+  <main id="conteudo" tabindex="-1">
     {% block conteudo %}{% endblock %}
   </main>
 </body>

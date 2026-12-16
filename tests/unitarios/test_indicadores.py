@@ -97,6 +97,39 @@ def test_total_por_funcao_usa_as_horas_de_todos_da_funcao():
     assert (grupo.quantidade_referencia, grupo.horas_referencia, grupo.horas_comparada) == (1, 88.0, 120.0)
 
 
+def test_semanas_do_periodo_cortadas_nas_pontas():
+    # 04/03 é quarta: a semana 1 vai de quarta a domingo (08/03); a 2, de 09/03 até o fim (11/03).
+    assert ind.semanas_do_periodo(Periodo(date(2026, 3, 4), date(2026, 3, 11))) == [
+        Periodo(date(2026, 3, 4), date(2026, 3, 8)), Periodo(date(2026, 3, 9), date(2026, 3, 11))]
+    assert ind.semanas_do_periodo(PERIODO) == [SEMANA_1, SEMANA_2]
+    assert ind.semanas_do_periodo(Periodo(date(2026, 3, 5), date(2026, 3, 5))) == [
+        Periodo(date(2026, 3, 5), date(2026, 3, 5))]
+
+
+def test_evolucao_compara_cada_semana_com_a_anterior():
+    # Mesmo caso da comparação: B2 com 2 encontradas em cada semana; a evolução é a mesma conta.
+    l = Linhas()
+    for dia, ficha in (("2026-03-02", "F1"), ("2026-03-04", "F2"), ("2026-03-09", "F3"), ("2026-03-10", "F4")):
+        _ficha_encontrada(l, dia, ficha, buscador="B2")
+    base = l.base()
+    evolucao = ind.evolucao(base, PERIODO)
+    assert evolucao.semanas == [SEMANA_1, SEMANA_2]
+    assert evolucao.comparacoes == [ind.comparar(base, SEMANA_1, SEMANA_2)]
+
+
+def test_evolucao_de_uma_semana_so_nao_tem_comparacao():
+    evolucao = ind.evolucao(_ficha_encontrada(Linhas(), "2026-03-02", "F1").base(), SEMANA_1)
+    assert (evolucao.semanas, evolucao.comparacoes) == ([SEMANA_1], [])
+
+
+def test_evolucao_com_tres_semanas_faz_duas_comparacoes_encadeadas():
+    # Semanas 1, 2 e 3: compara 2 com 1 e 3 com 2 (a semana 2 é o "comparado" de uma e a "referência" da outra).
+    semana_3 = Periodo(date(2026, 3, 16), date(2026, 3, 22))
+    evolucao = ind.evolucao(_ficha_encontrada(Linhas(), "2026-03-02", "F1").base(),
+                            Periodo(date(2026, 3, 2), date(2026, 3, 22)))
+    assert [(c.referencia, c.comparado) for c in evolucao.comparacoes] == [(SEMANA_1, SEMANA_2), (SEMANA_2, semana_3)]
+
+
 def test_semanas_padrao():
     assert ind.semanas_padrao(PERIODO) == (SEMANA_1, SEMANA_2)
     assert ind.semanas_padrao(SEMANA_1) is None  # uma semana só

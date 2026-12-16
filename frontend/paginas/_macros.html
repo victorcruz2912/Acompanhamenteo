@@ -1,0 +1,161 @@
+{#
+  _macros.html: peças do gerador de relatório (ADR-0019).
+
+  Acessibilidade:
+  - tabelas com <caption>, cabeçalhos com scope e a primeira coluna como cabeçalho da linha;
+  - tabela larga dentro de uma região rolável que recebe o foco pelo teclado;
+  - gráficos: as barras (SVG) são decorativas para o leitor de tela; o rótulo e o valor de
+    cada barra estão escritos em texto ao lado, e os números completos estão na tabela;
+  - cores sempre acompanhadas de legenda e de texto.
+  Sem style="" nem <script> aqui: a política de conteúdo (ADR-0018) os bloqueia.
+#}
+
+{% macro formulario(opcoes, args, secoes, marcadas, acao) %}
+<form method="get" action="{{ acao }}" class="filtros" aria-label="Montar o relatório">
+  <input type="hidden" name="gerar" value="1">
+  <fieldset>
+    <legend>1. Filtros</legend>
+    {% if opcoes %}
+      {% set p_ini = opcoes.periodo.inicio.isoformat() %}{% set p_fim = opcoes.periodo.fim.isoformat() %}
+      <p class="dica" id="dica-periodo">Base importada: {{ opcoes.periodo.inicio | br('data') }} a {{ opcoes.periodo.fim | br('data') }}. Em branco, vale o período inteiro; equipe, pessoa e atividade em branco valem todas.</p>
+    {% endif %}
+    <div class="campos">
+      <p><label for="inicio">Data inicial</label>
+         <input type="date" id="inicio" name="inicio" value="{{ args.get('inicio', '') }}" {% if opcoes %}min="{{ p_ini }}" max="{{ p_fim }}" aria-describedby="dica-periodo"{% endif %}></p>
+      <p><label for="fim">Data final</label>
+         <input type="date" id="fim" name="fim" value="{{ args.get('fim', '') }}" {% if opcoes %}min="{{ p_ini }}" max="{{ p_fim }}" aria-describedby="dica-periodo"{% endif %}></p>
+      {% if opcoes %}
+      <p><label for="equipe">Equipe</label>
+         <select id="equipe" name="equipe">
+           <option value="">Todas</option>
+           {% for equipe in opcoes.equipes %}
+             <option value="{{ equipe }}" {% if args.get('equipe') == equipe %}selected{% endif %}>{{ equipe }}</option>
+           {% endfor %}
+         </select></p>
+      <p><label for="pessoa">Pessoa</label>
+         <select id="pessoa" name="pessoa">
+           <option value="">Todas</option>
+           {% for id, rotulo in opcoes.pessoas %}
+             <option value="{{ id }}" {% if args.get('pessoa') == id %}selected{% endif %}>{{ rotulo }}</option>
+           {% endfor %}
+         </select></p>
+      <p><label for="atividade">Tipo de atividade</label>
+         <select id="atividade" name="atividade" aria-describedby="dica-atividade">
+           <option value="">Todos</option>
+           {% for codigo, descricao in opcoes.atividades %}
+             <option value="{{ codigo }}" {% if args.get('atividade') == codigo %}selected{% endif %}>{{ descricao }}</option>
+           {% endfor %}
+         </select></p>
+      {% endif %}
+    </div>
+    <p class="dica" id="dica-atividade">O tipo de atividade vale para a produção e a evolução. Equipe e pessoa escolhem as linhas mostradas: as contas continuam sendo feitas com o núcleo inteiro.</p>
+  </fieldset>
+  <fieldset class="assuntos">
+    <legend>2. Assuntos do relatório</legend>
+    <ul>
+      {% for s in secoes %}
+        <li><input type="checkbox" id="secao-{{ s.nome }}" name="secao" value="{{ s.nome }}"{% if s.nome in marcadas %} checked{% endif %}>
+            <label for="secao-{{ s.nome }}">{{ s.titulo }}</label></li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  <p class="botoes"><button type="submit">Gerar relatório</button> <a href="{{ acao }}">Limpar</a></p>
+</form>
+{% endmacro %}
+
+
+{% macro resumo(itens) %}
+<dl class="resumo">
+  {% for item in itens %}
+    <div><dt>{{ item.rotulo }}</dt><dd>{{ item.texto }}</dd></div>
+  {% endfor %}
+</dl>
+{% endmacro %}
+
+
+{% macro avisos(lista) %}
+  {% for aviso in lista %}<p class="aviso" role="note">{{ aviso }}</p>{% endfor %}
+{% endmacro %}
+
+
+{% macro grafico(g) %}
+<figure class="grafico grafico-{{ g.tipo }}">
+  <figcaption>{{ g.titulo }}</figcaption>
+  {% if g.series | length > 1 %}
+    <ul class="legenda">
+      {% for serie in g.series %}
+        <li><svg class="amostra" width="14" height="14" aria-hidden="true" focusable="false"><rect class="serie-{{ loop.index0 % 6 }}" width="14" height="14"></rect></svg> {{ serie }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if g.referencias %}
+    <p class="dica">Linhas verticais: {% for valor, texto in g.referencias %}{{ texto }}{% if not loop.last %}; {% endif %}{% endfor %}.</p>
+  {% endif %}
+  <ul class="barras">
+    {% for linha in g.linhas %}
+      <li>
+        <span class="rotulo">{{ linha.rotulo }}</span>
+        {% set altura = 14 * (g.series | length) if g.tipo == 'agrupado' else 16 %}
+        <svg class="barra" width="100%" height="{{ altura }}" aria-hidden="true" focusable="false">
+          {% for valor in linha.valores %}
+            {% if valor %}
+              {% if g.tipo == 'empilhado' %}
+                <rect class="serie-{{ loop.index0 % 6 }}" x="{{ g.inicio(linha, loop.index0) }}%" y="0" width="{{ g.largura(valor) }}%" height="16"></rect>
+              {% elif g.tipo == 'agrupado' %}
+                <rect class="serie-{{ loop.index0 % 6 }}" x="0" y="{{ 14 * loop.index0 }}" width="{{ g.largura(valor) }}%" height="12"></rect>
+              {% else %}
+                <rect class="serie-0" x="0" y="0" width="{{ g.largura(valor) }}%" height="16"></rect>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% for valor, texto in g.referencias %}
+            <line class="referencia" x1="{{ g.largura(valor) }}%" x2="{{ g.largura(valor) }}%" y1="0" y2="{{ altura }}"></line>
+          {% endfor %}
+        </svg>
+        <span class="valor">{{ linha.texto }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</figure>
+{% endmacro %}
+
+
+{% macro tabela(t, id, csv_url=None) %}
+<div class="tabela">
+  <div class="rolagem" role="region" aria-labelledby="{{ id }}" tabindex="0">
+    <table>
+      <caption id="{{ id }}">{{ t.titulo }}</caption>
+      {% if t.linhas %}
+      <thead>
+        <tr>{% for c in t.colunas %}<th scope="col"{% if c.numerica %} class="num"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for linha in t.linhas %}
+          <tr>
+            {% for valor in linha %}{% set c = t.colunas[loop.index0] %}
+              {% if c.identifica %}<th scope="row">{{ c.tela(valor) }}</th>
+              {% else %}<td{% if c.numerica %} class="num"{% endif %}>{{ c.tela(valor) }}</td>{% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% endif %}
+    </table>
+  </div>
+  {% if not t.linhas %}<p class="vazio">Nenhum registro para os filtros escolhidos.</p>{% endif %}
+  {% if t.nota %}<p class="nota">{{ t.nota }}</p>{% endif %}
+  {% if csv_url and t.linhas %}<p class="acoes"><a class="csv" href="{{ csv_url }}" download>Exportar "{{ t.titulo }}" em CSV</a></p>{% endif %}
+</div>
+{% endmacro %}
+
+
+{% macro conteudo(r, nivel, args={}, exportar=False) %}
+  {{ avisos(r.avisos) }}
+  <h{{ nivel }}>Resumo</h{{ nivel }}>
+  {{ resumo(r.resumo) }}
+  {% for g in r.graficos %}{{ grafico(g) }}{% endfor %}
+  {% for t in r.tabelas %}
+    {% set csv_url = url_for('relatorios.csv', nome=r.secao.nome, indice=loop.index0, **args) if exportar else None %}
+    {{ tabela(t, r.secao.nome ~ '-tabela-' ~ loop.index0, csv_url) }}
+  {% endfor %}
+{% endmacro %}

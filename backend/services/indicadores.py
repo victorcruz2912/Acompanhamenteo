@@ -17,7 +17,7 @@ Regras comuns (ADR-0015):
 
 Perguntas e funções:
     1 produção por pessoa, dia, semana e tipo ... producao()
-    2 semana 2 x semana 1 ........................ comparar()
+    2 semana 2 x semana 1 ........................ comparar() e evolucao() (semana a semana)
     4 qualidade da base .......................... qualidade()
     5 e 6 jornada registrada e horas por tipo .... jornada()
     7 dias sem lançamento e sem ausência ......... dias_sem_registro()
@@ -478,3 +478,33 @@ def semanas_padrao(periodo: Periodo) -> tuple[Periodo, Periodo] | None:
     if inicio_2 > periodo.fim:
         return None
     return Periodo(periodo.inicio, fim_1), Periodo(inicio_2, min(inicio_2 + timedelta(days=6), periodo.fim))
+
+
+def semanas_do_periodo(periodo: Periodo) -> list[Periodo]:
+    """
+    As semanas (segunda a domingo) do período, cortadas nas pontas: um período que começa
+    numa quarta tem a semana 1 de quarta a domingo.
+    """
+    semanas, inicio = [], periodo.inicio
+    while inicio <= periodo.fim:
+        fim = min(segunda_feira(inicio) + timedelta(days=6), periodo.fim)
+        semanas.append(Periodo(inicio, fim))
+        inicio = fim + timedelta(days=1)
+    return semanas
+
+
+@dataclass
+class Evolucao:
+    periodo: Periodo
+    semanas: list[Periodo]
+    comparacoes: list[Comparacao]   # semana 1 x 2, semana 2 x 3...; vazia se há uma semana só
+
+
+def evolucao(base: BaseTratada, periodo: Periodo, atividade: str | None = None) -> Evolucao:
+    """
+    Evolução semana a semana (pergunta 2, ADR-0019): cada semana do período é comparada com a
+    anterior, com a mesma conta de comparar(). Com as duas semanas da base, é a semana 2 x semana 1.
+    """
+    semanas = semanas_do_periodo(periodo)
+    return Evolucao(periodo, semanas, [comparar(base, anterior, semana, atividade)
+                                       for anterior, semana in zip(semanas, semanas[1:])])

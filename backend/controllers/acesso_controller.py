@@ -53,4 +53,5 @@ def sair():
 
 
 def inicio():
-    return render_template("inicio.html")
+    """A página inicial é o gerador de relatório (ADR-0019)."""
+    return redirect(url_for("relatorios.gerar"))

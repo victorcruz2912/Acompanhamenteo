@@ -94,12 +94,15 @@ calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py`, com
 - **dia disponível de uma pessoa:** dia útil, a partir da `data_inicio`, sem ausência;
 - **horas disponíveis:** dias disponíveis × `jornada_diaria_h`;
 - **semana:** de segunda a domingo, numerada a partir do início do período;
-- o filtro de período precisa estar dentro do período importado.
+- o filtro de período precisa estar dentro do período importado;
+- os filtros de equipe e de pessoa, no gerador de relatório, só escolhem as linhas mostradas: o
+  cálculo é feito com todos (na pergunta 3, a pessoa continua comparada com o grupo inteiro), e os
+  totais por função continuam sendo do núcleo ([ADR-0019](adr/0019-interface-dos-relatorios.md), D3).
 
 | Pergunta | Indicador | Como é calculado |
 |---|---|---|
 | 1 | Produção por pessoa, dia, semana e tipo | Lançamentos válidos contados por pessoa, em dois papéis: **buscador** (RED, REC e DEV em que buscou) e **responsável** (etapas que registrou). O REC é separado pelo resultado da conferência. A RED inserida (RN-021) conta só para o buscador. Também é mostrada a produção por hora disponível |
-| 2 | Semana 2 × semana 1 | Quantidades dos dois períodos e taxa por hora disponível. A variação % é a da taxa, com a semana 1 como referência; é "não calculável" se a referência é zero. Os totais por função somam as quantidades e as horas de todas as pessoas da função |
+| 2 | Semana 2 × semana 1 | Quantidades dos dois períodos e taxa por hora disponível. A variação % é a da taxa, com a semana 1 como referência; é "não calculável" se a referência é zero. Os totais por função somam as quantidades e as horas de todas as pessoas da função. Na tela, a **evolução semana a semana** faz a mesma conta para cada semana do período em relação à anterior ([ADR-0019](adr/0019-interface-dos-relatorios.md), D2) |
 | 3 | Fora do padrão do grupo | Ver a seção 4.1 ([ADR-0016](adr/0016-regra-de-disparidade.md)) |
 | 4 | Qualidade da base | Linhas do arquivo com pelo menos um tratamento, **exceto a cobertura** (RN-017), que é uma situação válida. Cada linha conta uma vez: descartada; senão, sinalizada; senão, corrigida. Também mostra os registros inseridos e as contagens por regra. Vale para a base inteira |
 | 5 | Jornada registrada em produção | Horas em que a pessoa estava com **pelo menos uma ficha** em busca, dentro do expediente e sem o almoço, divididas pelas horas disponíveis. A busca vai da RED até o próximo evento da ficha no dia: REC, DEV ou repasse. O máximo pelo fluxo é 7 de 8 h (87,5%) |

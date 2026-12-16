@@ -11,7 +11,7 @@ Passos:
   3. conecta ao banco e guarda a fábrica de sessões;
   4. registra o fechamento automático da sessão ao fim de cada requisição;
   5. configura o cookie de sessão e o controle de acesso (ADR-0018);
-  6. registra as rotas (Blueprints).
+  6. registra as rotas (Blueprints), inclusive as dos relatórios (ADR-0019).
 
 Cookie de sessão (ADR-0018):
 - HttpOnly: um script na página não consegue ler o cookie;
@@ -28,9 +28,13 @@ from flask import Flask
 from backend.config.ambiente import Configuracao, carregar_configuracao
 from backend.config.banco import criar_engine, criar_fabrica_de_sessoes
 from backend.config.parametros import MINUTOS_DE_INATIVIDADE
+from backend.controllers.relatorios_controller import CHAVE_REPOSITORIO_DE_INDICADORES
+from backend.repositories.indicadores_repository import IndicadoresRepository
 from backend.routes.acesso_routes import acesso_bp
+from backend.routes.relatorios_routes import relatorios_bp
 from backend.routes.saude_routes import saude_bp
 from backend.server.acesso import registrar_controle_de_acesso
+from backend.server.paginas import registrar_paginas
 from backend.server.sessao import CHAVE_FABRICA, fechar_sessao
 
 RAIZ_DO_PROJETO = Path(__file__).resolve().parents[2]
@@ -58,9 +62,12 @@ def create_app(configuracao: Configuracao | None = None) -> Flask:
     engine = criar_engine(configuracao.database_url)
     app.extensions[CHAVE_FABRICA] = criar_fabrica_de_sessoes(engine)
     app.teardown_appcontext(fechar_sessao)
+    app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = IndicadoresRepository  # trocável nos testes
 
     registrar_controle_de_acesso(app)
+    registrar_paginas(app)
     app.register_blueprint(saude_bp)
     app.register_blueprint(acesso_bp)
+    app.register_blueprint(relatorios_bp)
 
     return app

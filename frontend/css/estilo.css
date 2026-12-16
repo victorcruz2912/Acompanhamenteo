@@ -1,0 +1,134 @@
+/*
+  estilo.css: aparência das páginas (ADR-0019).
+
+  Acessibilidade (WCAG 2.1 AA):
+  - texto com contraste de pelo menos 4,5:1 sobre o fundo; barras e linhas com pelo menos 3:1;
+  - foco do teclado sempre visível (contorno grosso);
+  - tamanhos em rem: acompanham o tamanho de fonte escolhido no navegador;
+  - nada depende só da cor: cada cor tem legenda, e cada barra tem o valor escrito ao lado.
+  A parte final (@media print) define a versão impressa.
+*/
+:root {
+  --texto: #1b1f24;
+  --suave: #4a5260;
+  --fundo: #ffffff;
+  --fundo-claro: #f3f5f8;
+  --borda: #c9ced6;
+  --destaque: #0b4f8a;
+  --erro: #a1121b;
+  --aviso: #7a4b00;
+  --serie-0: #1f5fa8;
+  --serie-1: #c2410c;
+  --serie-2: #6d28d9;
+  --serie-3: #0f766e;
+  --serie-4: #8a5a00;
+  --serie-5: #6b7280;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-size: 1rem;
+       line-height: 1.5; color: var(--texto); background: var(--fundo); }
+a { color: var(--destaque); }
+:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+.pular { position: absolute; left: -999rem; }
+.pular:focus { left: 1rem; top: 1rem; z-index: 10; background: var(--fundo); padding: .5rem 1rem; }
+
+.topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem;
+        padding: .75rem 1.5rem; background: var(--destaque); color: #fff; }
+.topo p { margin: 0; }
+.sistema { font-weight: 700; }
+.quem { display: flex; align-items: center; gap: 1rem; }
+.quem form { margin: 0; }
+
+.sistema a { color: #fff; text-decoration: none; }
+.sistema a:hover { text-decoration: underline; }
+
+main { padding: 1rem 1.5rem 3rem; max-width: 90rem; }
+h1 { font-size: 1.6rem; margin: .5rem 0 1rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; }
+h3 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+
+button { font: inherit; padding: .4rem 1rem; border: 1px solid var(--destaque); border-radius: 4px;
+         background: var(--destaque); color: #fff; cursor: pointer; }
+.topo button { background: #fff; color: var(--destaque); }
+input, select { font: inherit; padding: .3rem .4rem; border: 1px solid #6b7280; border-radius: 4px; max-width: 100%; }
+
+.explicacao { max-width: 60rem; }
+.emissao, .dica, .nota { color: var(--suave); }
+.dica, .nota { font-size: .9rem; }
+.erro { color: var(--erro); border-left: 4px solid var(--erro); padding: .5rem 1rem; background: #fdf0f1; }
+.aviso { color: var(--aviso); border-left: 4px solid #b37400; padding: .5rem 1rem; background: #fff7e6; }
+
+.filtros fieldset { border: 1px solid var(--borda); border-radius: 6px; padding: .5rem 1rem; }
+.filtros legend { font-weight: 700; padding: 0 .25rem; }
+.filtros .campos { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.filtros label { display: block; font-weight: 600; }
+.filtros p { margin: .4rem 0; }
+.filtros fieldset + fieldset { margin-top: .75rem; }
+.assuntos ul { list-style: none; margin: .25rem 0; padding: 0; display: grid;
+               grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: .25rem 1.5rem; }
+.assuntos li { display: flex; align-items: baseline; gap: .5rem; }
+.assuntos label { display: inline; font-weight: 400; }
+.assuntos input { width: 1.1rem; height: 1.1rem; flex: none; }
+.botoes button { font-weight: 700; }
+
+.relatorio { margin-top: 2rem; border-top: 3px solid var(--destaque); }
+.cabecalho { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem; margin: 0 0 1rem; }
+.cabecalho div { border-left: 3px solid var(--destaque); padding: .1rem .75rem; }
+.cabecalho dt { font-size: .9rem; color: var(--suave); }
+.cabecalho dd { margin: 0; font-weight: 700; }
+.secao { border-top: 1px solid var(--borda); }
+
+.resumo { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .5rem; margin: 0; }
+.resumo div { background: var(--fundo-claro); border-radius: 6px; padding: .5rem .75rem; }
+.resumo dt { font-size: .9rem; color: var(--suave); }
+.resumo dd { margin: 0; font-weight: 700; }
+
+.grafico { margin: 1.5rem 0; max-width: 60rem; }
+.grafico figcaption { font-weight: 700; margin-bottom: .5rem; }
+.legenda { list-style: none; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .9rem; }
+.legenda svg { vertical-align: -2px; }
+.barras { list-style: none; padding: 0; margin: 0; }
+.barras li { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr minmax(7rem, 16rem); align-items: center;
+             gap: .75rem; padding: .15rem 0; border-bottom: 1px solid var(--fundo-claro); }
+.barras .rotulo, .barras .valor { font-size: .9rem; }
+.barra { display: block; background: var(--fundo-claro); }
+.serie-0 { fill: var(--serie-0); } .serie-1 { fill: var(--serie-1); } .serie-2 { fill: var(--serie-2); }
+.serie-3 { fill: var(--serie-3); } .serie-4 { fill: var(--serie-4); } .serie-5 { fill: var(--serie-5); }
+.referencia { stroke: var(--texto); stroke-width: 2; stroke-dasharray: 3 2; }
+
+.tabela { margin: 1.5rem 0; }
+.rolagem { overflow-x: auto; border: 1px solid var(--borda); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+caption { text-align: left; font-weight: 700; padding: .5rem .75rem; }
+th, td { border-top: 1px solid var(--borda); padding: .35rem .6rem; text-align: left; vertical-align: top; }
+thead th { background: var(--fundo-claro); position: sticky; top: 0; }
+tbody th { font-weight: 600; white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:nth-child(even) { background: #fafbfc; }
+
+.sumario ul { columns: 2; }
+
+@media (max-width: 40rem) {
+  .barras li { grid-template-columns: 1fr; gap: .1rem; }
+  .sumario ul { columns: 1; }
+}
+
+/* --- Impressão: só o relatório gerado, sem o formulário nem os botões --- */
+@media print {
+  @page { margin: 1.2cm; }
+  body { font-size: 10pt; }
+  .pular, .intro, .filtros, .acoes, .quem form, .sumario { display: none !important; }
+  .relatorio { margin-top: 0; border-top: none; }
+  .topo { background: none; color: var(--texto); padding: 0 0 .25rem; border-bottom: 1px solid var(--texto); }
+  main { padding: 0; max-width: none; }
+  a { color: inherit; text-decoration: none; }
+  .rolagem { overflow: visible; border: none; }
+  table { font-size: 8pt; }
+  thead { display: table-header-group; }   /* repete o cabeçalho da tabela em cada página */
+  tr, .grafico, .resumo div { break-inside: avoid; }
+  section.secao + section.secao { break-before: page; }
+  .secao { border-top: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
