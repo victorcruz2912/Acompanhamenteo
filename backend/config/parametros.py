@@ -56,3 +56,13 @@ LIMITE_DE_DISPARIDADE = 0.40
 MINIMO_DE_TENTATIVAS_DA_PESSOA = 10  # tentativas da pessoa no período, nas áreas consideradas
 MINIMO_DE_TENTATIVAS_DA_AREA = 10    # tentativas dos colegas numa área, para a taxa deles valer
 MINIMO_DE_PESSOAS = 3                # pessoas do grupo com tentativas suficientes
+# --- Controle de acesso (ADR-0018) ---
+# Não vêm da base: são as regras de segurança decididas na ADR-0018.
+PERFIL_GESTOR = "gestor"      # vê tudo, inclusive a pergunta 3 e o tipo das ausências
+PERFIL_CONSULTA = "consulta"  # vê os indicadores operacionais (perguntas 1, 2 e 4 a 8)
+PERFIS = (PERFIL_GESTOR, PERFIL_CONSULTA)  # também usados por uma restrição CHECK no banco
+TAMANHO_MINIMO_DA_SENHA = 8    # e pelo menos uma letra e um número
+TAMANHO_MAXIMO_DA_SENHA = 128  # uma senha gigante tornaria o cálculo do hash lento de propósito
+TENTATIVAS_ANTES_DO_BLOQUEIO = 5  # senhas erradas seguidas
+MINUTOS_DE_BLOQUEIO = 15
+MINUTOS_DE_INATIVIDADE = 30    # depois disso, a sessão expira e é preciso entrar de novo

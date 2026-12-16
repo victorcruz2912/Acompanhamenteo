@@ -11,8 +11,8 @@ from datetime import date, datetime, time
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from backend.config.parametros import ACOES_DE_OCORRENCIA
-from backend.models import Colaborador, Ficha, Importacao, Lancamento, Ocorrencia, TipoAtividade
+from backend.config.parametros import ACOES_DE_OCORRENCIA, PERFIS
+from backend.models import Colaborador, Ficha, Importacao, Lancamento, Ocorrencia, TipoAtividade, Usuario
 
 
 @pytest.fixture
@@ -111,4 +111,28 @@ def test_colaborador_com_expediente_vazio_e_aceito(sessao):
 def test_colaborador_com_expediente_pela_metade_e_recusado(sessao):
     sessao.add(Colaborador(id_colaborador="X3", horario_inicio=time(8, 0), horario_fim=None, inicio_almoco=None))
     with pytest.raises(IntegrityError, match="expediente_coerente"):
+        sessao.flush()
+
+
+# --- Usuários (ADR-0018) ---
+
+def test_banco_aceita_os_perfis_dos_parametros_e_recusa_outros(sessao):
+    for n, perfil in enumerate(PERFIS):
+        sessao.add(Usuario(login=f"u{n}", perfil=perfil, senha_hash="h"))
+    sessao.flush()  # todos aceitos
+    sessao.add(Usuario(login="admin", perfil="administrador", senha_hash="h"))
+    with pytest.raises(IntegrityError, match="perfil_valido"):
+        sessao.flush()
+
+
+def test_login_repetido_e_recusado(sessao):
+    sessao.add_all([Usuario(login="chefe", perfil=PERFIS[0], senha_hash="h"),
+                    Usuario(login="chefe", perfil=PERFIS[1], senha_hash="h")])
+    with pytest.raises(IntegrityError, match="uq_usuario_login"):
+        sessao.flush()
+
+
+def test_falhas_negativas_sao_recusadas(sessao):
+    sessao.add(Usuario(login="chefe", perfil=PERFIS[0], senha_hash="h", falhas_seguidas=-1))
+    with pytest.raises(IntegrityError, match="falhas_nao_negativas"):
         sessao.flush()
