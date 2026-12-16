@@ -22,7 +22,7 @@ Perguntas e funções:
     5 e 6 jornada registrada e horas por tipo .... jornada()
     7 dias sem lançamento e sem ausência ......... dias_sem_registro()
     8 solicitações atendidas e não atendidas ..... solicitacoes()
-A pergunta 3 (fora do padrão do grupo) é a Meta 05.
+A pergunta 3 (fora do padrão do grupo) está em disparidade.py (ADR-0016).
 """
 from collections import Counter, defaultdict
 from dataclasses import dataclass

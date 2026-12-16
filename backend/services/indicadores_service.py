@@ -16,6 +16,7 @@ from datetime import date
 from typing import Protocol
 
 from backend.services import indicadores as calc
+from backend.services.disparidade import Disparidade, disparidade
 from backend.services.importacao_service import BaseTratada
 from backend.services.tratamento import Periodo
 
@@ -93,4 +94,8 @@ class IndicadoresService:
         return calc.dias_sem_registro(self.base(), self.periodo(inicio, fim))
 
     def solicitacoes(self, inicio=None, fim=None) -> calc.Solicitacoes:
-        return calc.solicitacoes(self.base(), self.periodo(inicio, fim))    
+        return calc.solicitacoes(self.base(), self.periodo(inicio, fim))
+
+    def disparidade(self, inicio=None, fim=None) -> Disparidade:
+        """Pergunta 3 (ADR-0016): quem está fora do padrão do grupo, com o mesmo filtro de período."""
+        return disparidade(self.base(), self.periodo(inicio, fim))    

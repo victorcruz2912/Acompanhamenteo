@@ -33,7 +33,7 @@ inicial do repositório, marcado pela tag `meta-02`.
 | [02](Meta02.md) | Base técnica funcionando (configuração, banco, aplicação, testes, CI) | commit inicial (tag `meta-02`) | 09/12 | concluída |
 | [03](Meta03.md) | Modelo de dados e importação com tratamento dos dados | `meta/03-importacao` | 11/12 | concluída |
 | [04](Meta04.md) | Indicadores (perguntas 1, 2, 4, 5, 6, 7 e 8; tempo de busca) | `meta/04-indicadores` | 14/12 | concluída |
-| 05 | Alertas de disparidade (pergunta 3) | `meta/05-alertas` | 15/12 | planejada |
+| [05](Meta05.md) | Alertas de disparidade (pergunta 3) | `meta/05-alertas` | 15/12 | concluída |
 | 06 | Controle de acesso e privacidade | `meta/06-acesso` | 16/12 | planejada |
 | 07 | Interface, filtros, acessibilidade e relatório | `meta/07-interface` | 16/12 | planejada |
 | 08 | Entrega: README, testes esperado × obtido, declaração de IA, revisão | `meta/08-entrega` | 17/12 | planejada |
