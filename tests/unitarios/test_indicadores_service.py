@@ -83,3 +83,11 @@ def test_a_base_e_lida_uma_vez_por_instancia():
     servico.jornada()
     servico.solicitacoes()
     assert servico._repositorio.leituras == 1
+
+def test_disparidade_usa_o_filtro_de_periodo_e_os_parametros_oficiais():
+    with pytest.raises(FiltroInvalido):
+        _servico().disparidade(date(2026, 3, 1), date(2026, 3, 5))
+    d = _servico().disparidade(date(2026, 3, 2), date(2026, 3, 8))
+    assert (d.periodo, d.limite_percentual, d.minimo_de_tentativas_da_pessoa, d.minimo_de_tentativas_da_area,
+            d.minimo_de_pessoas) == (Periodo(date(2026, 3, 2), date(2026, 3, 8)), 40.0, 10, 10, 3)
+    assert d.aviso_do_grupo is not None  # uma ficha só: não há dados para comparar

@@ -35,7 +35,7 @@ def test_indicadores_do_banco_sao_iguais_aos_dos_csvs(sessao, inicio, fim):
     do_banco = IndicadoresService(IndicadoresRepository(sessao))
     dos_csvs = IndicadoresService(RepositorioDosCSVs())
 
-    for pergunta in ("producao", "jornada", "dias_sem_registro", "solicitacoes"):
+    for pergunta in ("producao", "disparidade", "jornada", "dias_sem_registro", "solicitacoes"):
         assert getattr(do_banco, pergunta)(inicio, fim) == getattr(dos_csvs, pergunta)(inicio, fim), pergunta
     assert do_banco.comparacao() == dos_csvs.comparacao()
     assert do_banco.qualidade() == dos_csvs.qualidade()

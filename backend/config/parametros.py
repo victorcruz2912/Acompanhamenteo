@@ -23,6 +23,7 @@ ETAPAS_UNICAS_DA_FICHA = {DIS, ENC, COM, PER}  # ocorrem uma vez por ficha (flux
 CONFORME = "conforme"
 DIVERGENTE = "divergente"
 FUNCAO_LIDER = "Líder de equipe"
+FUNCAO_BUSCADOR = "Buscador"
 
 # --- Regras do dicionário transformadas em parâmetro ---
 TENTATIVAS_PARA_PER = 5          # fluxo, item 7: PER após 5 dias de tentativa
@@ -45,3 +46,13 @@ FRACAO_MINIMA_DA_SEMANA = 0.05
 # de qualidade. A cobertura (RN-017) é o chefe registrando no lugar de um líder
 # ausente, como prevê a regra 4 do dicionário.
 ACOES_SEM_PROBLEMA = frozenset({"cobertura"})
+
+# Pergunta 3 (ADR-0016 e ADR-0017): regra de disparidade.
+# Razão = encontradas ÷ esperadas pela taxa dos COLEGAS em cada área; 1,00 é exatamente o padrão.
+# A pessoa é sinalizada quando a razão fica a esta distância de 1,00 ou mais, nos dois
+# sentidos: abaixo do padrão com razão <= 0,60; acima do padrão com razão >= 1,40.
+LIMITE_DE_DISPARIDADE = 0.40
+# Abaixo destes mínimos aparece "não há dados suficientes", e não um alerta (ADR-0017):
+MINIMO_DE_TENTATIVAS_DA_PESSOA = 10  # tentativas da pessoa no período, nas áreas consideradas
+MINIMO_DE_TENTATIVAS_DA_AREA = 10    # tentativas dos colegas numa área, para a taxa deles valer
+MINIMO_DE_PESSOAS = 3                # pessoas do grupo com tentativas suficientes

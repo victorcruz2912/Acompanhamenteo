@@ -100,7 +100,7 @@ calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py`, com
 |---|---|---|
 | 1 | Produção por pessoa, dia, semana e tipo | Lançamentos válidos contados por pessoa, em dois papéis: **buscador** (RED, REC e DEV em que buscou) e **responsável** (etapas que registrou). O REC é separado pelo resultado da conferência. A RED inserida (RN-021) conta só para o buscador. Também é mostrada a produção por hora disponível |
 | 2 | Semana 2 × semana 1 | Quantidades dos dois períodos e taxa por hora disponível. A variação % é a da taxa, com a semana 1 como referência; é "não calculável" se a referência é zero. Os totais por função somam as quantidades e as horas de todas as pessoas da função |
-| 3 | Fora do padrão do grupo | Meta 05 (ADR-0016) |
+| 3 | Fora do padrão do grupo | Ver a seção 4.1 ([ADR-0016](adr/0016-regra-de-disparidade.md)) |
 | 4 | Qualidade da base | Linhas do arquivo com pelo menos um tratamento, **exceto a cobertura** (RN-017), que é uma situação válida. Cada linha conta uma vez: descartada; senão, sinalizada; senão, corrigida. Também mostra os registros inseridos e as contagens por regra. Vale para a base inteira |
 | 5 | Jornada registrada em produção | Horas em que a pessoa estava com **pelo menos uma ficha** em busca, dentro do expediente e sem o almoço, divididas pelas horas disponíveis. A busca vai da RED até o próximo evento da ficha no dia: REC, DEV ou repasse. O máximo pelo fluxo é 7 de 8 h (87,5%) |
 | 6 | Distribuição das horas | As horas da pergunta 5 divididas pelo evento que encerrou cada busca. Cada minuto é dividido igualmente entre as fichas que a pessoa tinha naquele minuto. O restante da jornada aparece como "sem busca registrada" |
@@ -119,6 +119,54 @@ calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py`, com
 | Referência zero na comparação | Variação "não calculável"; vale a diferença absoluta |
 | Período importado com uma semana só | A comparação exige que os dois períodos sejam informados |
 | Filtro fora do período importado, ou com início depois do fim | Recusado, com uma mensagem que explica o motivo |
+
+### 4.1 Pergunta 3: fora do padrão do grupo
+
+Decidida na [ADR-0016](adr/0016-regra-de-disparidade.md), com a taxa dos colegas e os mínimos
+separados da [ADR-0017](adr/0017-comparar-com-os-colegas-e-separar-os-minimos.md).
+Código: `backend/services/disparidade.py`. Testes: `tests/unitarios/test_disparidade.py`, com casos
+calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py` (`test_p3_...`).
+
+**Em uma frase:** cada buscador é comparado com o que os **colegas** encontraram nas mesmas áreas,
+com o mesmo número de tentativas.
+
+| Termo | Definição |
+|---|---|
+| Grupo | Os buscadores do núcleo (função `Buscador`). Líderes e chefe ficam **fora da comparação**, com o motivo |
+| Tentativa | Busca de uma ficha num dia, por um buscador, encerrada por REC ou DEV (regra 5). REC divergente e REC conforme no mesmo dia são uma tentativa. Uma busca encerrada por repasse conta para quem recebeu a ficha |
+| Encontrada | Tentativa com REC conforme (regra 7) |
+| Taxa dos colegas na área | (Encontradas da área − encontradas da pessoa) ÷ (tentativas da área − tentativas da pessoa), com os buscadores, no período. A pessoa não entra no padrão com que é comparada. A área é a do evento, já corrigida pela RN-022 |
+| Esperadas | Soma, área por área, de tentativas da pessoa × taxa dos colegas na área |
+| Razão | Encontradas ÷ esperadas. 1,00 é exatamente o padrão dos colegas |
+| Abaixo do padrão | Razão **≤ 1 − limite** (0,60 com o limite de 40%) |
+| Acima do padrão | Razão **≥ 1 + limite** (1,40) |
+
+**Dados insuficientes** (aparece no lugar do alerta, com o motivo, e sem a razão):
+- a pessoa tem menos tentativas que `MINIMO_DE_TENTATIVAS_DA_PESSOA` (10) nas áreas consideradas;
+- o grupo tem menos pessoas que `MINIMO_DE_PESSOAS` (3) com tentativas suficientes: ninguém é comparado;
+- os colegas não encontraram nenhum processo nas áreas em que a pessoa buscou.
+
+Numa área em que os colegas têm menos tentativas que `MINIMO_DE_TENTATIVAS_DA_AREA` (10), não há
+taxa: as tentativas da pessoa nela **ficam fora da conta**, e o resultado informa quantas foram.
+
+O resultado mostra, para todas as pessoas: a situação e o motivo, as tentativas e encontradas da
+pessoa e dos colegas por área, as esperadas, a razão, os dias disponíveis, as ausências e as
+encontradas por hora disponível. A taxa geral de cada área, com todos os buscadores, aparece só
+como informação. O resultado indica um **desvio para análise**, e não avalia o desempenho: a base
+não registra a dificuldade de cada ficha.
+
+**Base fornecida (período inteiro):** Área 1 com 71,9% (41 de 57) e Área 2 com 23,0% (31 de 135).
+
+| Buscador | Esperadas | Encontradas | Razão | Situação |
+|---|---|---|---|---|
+| C01 | 7,2 | 3 | 0,42 | abaixo do padrão |
+| C02 | 7,6 | 7 | 0,92 | dentro |
+| C03 | 12,8 | 19 | 1,48 | **acima do padrão** |
+| C04 | 6,1 | 7 | 1,15 | dentro |
+| C05 | 8,0 | 9 | 1,12 | dentro |
+| C06 | 8,0 | 11 | 1,38 | dentro |
+| C07 | 13,2 | 13 | 0,98 | dentro |
+| C08 | 7,2 | 3 | 0,41 | abaixo do padrão |
 
 ## 5. Premissas (decisões onde o dicionário não define)
 
@@ -148,4 +196,6 @@ e não espalhados pelo código:
 - 30 minutos após a entrada (RED) e antes do fim (DEV);
 - os dias úteis (segunda a sexta) e a duração do almoço (1 hora);
 - as ações que não contam como problema de qualidade (a cobertura);
-- a fração mínima para inferir o período.
+- a fração mínima para inferir o período;
+- a função comparada na pergunta 3 (`Buscador`), o limite de disparidade (40%) e os mínimos para
+  comparar: 10 tentativas da pessoa, 10 tentativas dos colegas na área e 3 pessoas (ADR-0016 e ADR-0017).

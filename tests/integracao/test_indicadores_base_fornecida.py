@@ -70,6 +70,54 @@ def test_p2_semana_2_x_semana_1(servico):
     assert (grupo.horas_referencia, grupo.horas_comparada, grupo.variacao_percentual) == (240.0, 256.0, -6.3)
 
 
+# --- Pergunta 3 (ADR-0016 e ADR-0017) ---------------------------------------
+# Valores conferidos por um cálculo independente (contagem dos REC e DEV de cada buscador por
+# área, direto da base tratada, com a taxa dos colegas = totais da área menos a pessoa), e não
+# pelo disparidade.py.
+def test_p3_taxas_das_areas(servico):
+    d = servico.disparidade()
+    assert [(t.area, t.tentativas, t.encontradas, t.taxa_percentual) for t in d.taxas_por_area] == [
+        ("Área 1", 57, 41, 71.9), ("Área 2", 135, 31, 23.0)]
+    assert (d.aviso_do_grupo, d.tentativas_sem_buscador) == (None, 0)
+
+
+def test_p3_periodo_inteiro(servico):
+    # C03: 18 tentativas na Área 1 (16 encontradas) e 6 na Área 2 (3 encontradas).
+    # Colegas: Área 1 = (57 - 18) t, (41 - 16) e = 25/39; Área 2 = (135 - 6) t, (31 - 3) e = 28/129.
+    # Esperadas = 18 × 25/39 + 6 × 28/129 = 12,8; razão = 19 ÷ 12,84 = 1,48 -> acima (>= 1,40).
+    d = servico.disparidade()
+    resultado = {p.id_colaborador: (p.situacao, p.tentativas, p.encontradas, p.esperadas, p.razao) for p in d.pessoas}
+    assert resultado == {
+        "C01": ("abaixo do padrão", 19, 3, 7.2, 0.42),
+        "C02": ("dentro do padrão", 20, 7, 7.6, 0.92),
+        "C03": ("acima do padrão", 24, 19, 12.8, 1.48),
+        "C04": ("dentro do padrão", 14, 7, 6.1, 1.15),
+        "C05": ("dentro do padrão", 27, 9, 8.0, 1.12),
+        "C06": ("dentro do padrão", 35, 11, 8.0, 1.38),
+        "C07": ("dentro do padrão", 34, 13, 13.2, 0.98),
+        "C08": ("abaixo do padrão", 19, 3, 7.2, 0.41),
+        "C09": ("fora da comparação", 9, 5, None, None),
+        "C10": ("fora da comparação", 4, 3, None, None),
+        "C11": ("fora da comparação", 0, 0, None, None),
+    }
+    assert [p.id_colaborador for p in d.sinalizadas] == ["C01", "C03", "C08"]
+
+
+def test_p3_semana_2_tem_pessoas_sem_dados_suficientes(servico):
+    d = servico.disparidade(*SEMANA_2)
+    resultado = {p.id_colaborador: (p.situacao, p.tentativas, p.razao) for p in d.pessoas if p.funcao == "Buscador"}
+    assert resultado == {
+        "C01": ("dados insuficientes", 8, None),
+        "C02": ("dados insuficientes", 7, None),
+        "C03": ("acima do padrão", 11, 1.62),
+        "C04": ("dados insuficientes", 7, None),
+        "C05": ("dentro do padrão", 10, 1.29),
+        "C06": ("acima do padrão", 23, 1.81),
+        "C07": ("dentro do padrão", 22, 0.84),
+        "C08": ("dados insuficientes", 7, None),
+    }
+
+
 # --- Pergunta 4 -------------------------------------------------------------
 def test_p4_qualidade_da_base(servico):
     q = servico.qualidade()

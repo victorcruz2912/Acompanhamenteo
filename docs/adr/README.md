@@ -27,14 +27,18 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0013](0013-estrategia-de-branches.md) | Usar GitHub Flow, com uma branch por Meta de desenvolvimento | aceita | 2026-12-11 |
 | [0014](0014-representante-etapas-unicas-e-cadastro-por-campo.md) | Refinar o representante, tratar etapas únicas da ficha e aplicar o tratamento por campo ao cadastro | aceita | 2026-12-11 |
 | [0015](0015-definicoes-dos-indicadores.md) | Definir como cada indicador é calculado | aceita | 2026-12-14 |
+| [0016](0016-regra-de-disparidade.md) | Sinalizar quem está fora do padrão comparando as encontradas com as esperadas pela área | aceita (taxa da área e mínimos substituídos pela 0017) | 2026-12-15 |
+| [0017](0017-comparar-com-os-colegas-e-separar-os-minimos.md) | Comparar cada pessoa só com os colegas e separar os mínimos da pessoa e da área | aceita | 2026-12-16 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0016 | Regra de disparidade: como sinalizar alguém fora do padrão do grupo |
-| 0017 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
-| 0018 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
+| 0018 | Controle de acesso (exigido pelo desafio, mesmo com dados fictícios) |
+| 0019 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
 
 As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;
 por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido registrada).
+
+A ADR-0017, que ajustou a regra de disparidade, também não estava prevista; as decisões
+seguintes foram renumeradas outra vez (nenhuma delas tinha sido registrada).
