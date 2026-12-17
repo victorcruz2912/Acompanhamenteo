@@ -30,13 +30,16 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0016](0016-regra-de-disparidade.md) | Sinalizar quem está fora do padrão comparando as encontradas com as esperadas pela área | aceita (taxa da área e mínimos substituídos pela 0017) | 2026-12-15 |
 | [0017](0017-comparar-com-os-colegas-e-separar-os-minimos.md) | Comparar cada pessoa só com os colegas e separar os mínimos da pessoa e da área | aceita | 2026-12-16 |
 | [0018](0018-controle-de-acesso.md) | Controlar o acesso com dois perfis, senhas com hash, bloqueio por tentativas e sessão que expira | aceita | 2026-12-16 |
-| [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita | 2026-12-16 |
+| [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita (página inicial substituída pela 0021) | 2026-12-16 |
+| [0020](0020-telas-de-acompanhamento.md) | Telas de acompanhamento: painel do dia, operadores, comparação e importação pela tela | aceita (telas D1 a D4 substituídas pela 0021; a importação continua) | 2026-12-16 |
+| [0021](0021-cinco-telas-e-painel-de-produtividade.md) | Reorganizar a interface em cinco telas, com o painel de produtividade como página inicial | aceita (cartão "Tempo até encontrar" substituído pela 0022) | 2026-12-16 |
+| [0022](0022-sino-de-alertas-e-cartao-de-buscas.md) | Sino de alertas no topo e cartão de buscas no lugar do tempo médio | aceita | 2026-12-17 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0020 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
+| 0023 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
 
 As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;
 por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido registrada).
@@ -44,5 +47,7 @@ por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido regi
 A ADR-0017, que ajustou a regra de disparidade, também não estava prevista; as decisões
 seguintes foram renumeradas outra vez (nenhuma delas tinha sido registrada).
 
-A interface dos relatórios (Meta 07) também não tinha uma ADR prevista e virou a 0019; a
-execução pela comissão passou a ser a 0020.
+A interface dos relatórios (Meta 07) também não tinha uma ADR prevista e virou a 0019; as
+telas de acompanhamento, na mesma Meta, viraram a 0020, e a reorganização em cinco telas, a
+0021. Os ajustes pedidos na conferência dessas telas (o sino de alertas e o cartão de buscas)
+viraram a 0022. A execução pela comissão passou a ser a 0023.

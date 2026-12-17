@@ -1,6 +1,8 @@
 # ADR-0019: Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão
 
-- **Status:** aceita
+- **Status:** aceita. A página inicial (D1) foi **substituída pela
+  [ADR-0021](0021-cinco-telas-e-painel-de-produtividade.md)**: a página inicial passou a ser
+  Acompanhar produtividade, e o gerador fica em `/relatorios/` (no menu, "Relatório").
 - **Data:** 2026-12-16
 - **Decisores:** candidato(a) responsável pelo protótipo
 

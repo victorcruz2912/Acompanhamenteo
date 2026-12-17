@@ -1,25 +1,75 @@
-<!DOCTYPE html>
+{% from "_icones.html" import icone %}<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{% endblock %} | Produtividade do núcleo de desarquivamento</title>
+  <link rel="icon" href="{{ url_for('static', filename='imagens/icone.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+  <script src="{{ url_for('static', filename='javascript/preferencias.js') }}"></script>
+  <script src="{{ url_for('static', filename='javascript/interface.js') }}" defer></script>
   <script src="{{ url_for('static', filename='javascript/imprimir.js') }}" defer></script>
 </head>
-<body>
+<body class="{% block classe %}aplicacao{% endblock %}">
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
   <header class="topo">
-    <p class="sistema">{% if usuario %}<a href="{{ url_for('relatorios.gerar') }}">Produtividade do núcleo de desarquivamento</a>{% else %}Produtividade do núcleo de desarquivamento{% endif %}</p>
-    {% if usuario %}
-      <div class="quem">
-        <p>Conectado como <strong>{{ usuario.login }}</strong> (perfil {{ usuario.nome_do_perfil }}).</p>
-        <form method="post" action="{{ url_for('acesso.sair') }}">
-          <button type="submit">Sair</button>
-        </form>
+    <div class="topo-interno">
+      <a class="marca" href="{{ url_for('acesso.inicio') }}">
+        <span class="marca-icone">{{ icone('caixa') }}</span>
+        <span class="marca-texto">Produtividade <small>Núcleo de desarquivamento</small></span>
+      </a>
+      <div class="topo-direita">
+        <div class="ferramentas" data-ferramentas hidden>
+          <button type="button" class="ferramenta" data-mudar-fonte="-1"><span aria-hidden="true">A−</span><span class="visualmente-oculto">Diminuir o texto</span></button>
+          <button type="button" class="ferramenta" data-mudar-fonte="1"><span aria-hidden="true">A+</span><span class="visualmente-oculto">Aumentar o texto</span></button>
+          <button type="button" class="ferramenta" data-alternar-tema aria-pressed="false">{{ icone('lua', 'icone icone-lua') }}{{ icone('sol', 'icone icone-sol') }}<span class="visualmente-oculto">Tema escuro</span></button>
+        </div>
+        {% if sino %}
+          {% set n = sino.alertas | length %}
+          <details class="sino" data-sino>
+            <summary class="ferramenta" title="Alertas">{{ icone('sino') }}{% if n %}<span class="contador" aria-hidden="true">{{ n }}</span>{% endif %}<span class="visualmente-oculto">Alertas: {% if n %}{{ n }} {{ 'pessoa' if n == 1 else 'pessoas' }} abaixo do padrão dos colegas{% else %}nenhum{% endif %}</span></summary>
+            <div class="painel-sino">
+              <p class="titulo-sino">Alertas</p>
+              <p class="periodo-sino">Período todo da base: {{ sino.periodo }}</p>
+              {% if sino.alertas %}
+                <ul class="lista-sino">
+                  {% for a in sino.alertas %}
+                    <li><a href="{{ url_for('acompanhamento.operadores', pessoa=a.id_colaborador) }}">{{ icone('seta-baixo') }}<span><strong>{{ a.nome }}</strong> está abaixo do padrão dos colegas<small>{{ a.detalhe }}</small></span></a></li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="vazio-sino">{{ sino.vazio }}</p>
+              {% endif %}
+              <p class="aviso-sino">{{ sino.aviso }}</p>
+              <a class="ligacao-sino" href="{{ url_for('relatorios.gerar', gerar=1, secao='atencao', _anchor='resultado') }}">Ver o cálculo no relatório</a>
+            </div>
+          </details>
+        {% endif %}
+        {% if usuario %}
+          <div class="quem">
+            <span class="avatar pequeno" aria-hidden="true">{{ usuario.login[:2] | upper }}</span>
+            <p><strong>{{ usuario.login }}</strong> <small>perfil {{ usuario.nome_do_perfil }}</small></p>
+            <form method="post" action="{{ url_for('acesso.sair') }}">
+              <button type="submit" class="botao-sair">{{ icone('sair') }}<span>Sair</span></button>
+            </form>
+          </div>
+        {% endif %}
       </div>
-    {% endif %}
+    </div>
   </header>
+  {% if usuario %}
+  {% set atual = request.endpoint %}
+  <nav class="menu" aria-label="Telas">
+    <ul>
+      <li><a href="{{ url_for('acompanhamento.produtividade') }}"{% if atual == 'acompanhamento.produtividade' %} aria-current="page"{% endif %}>{{ icone('produtividade') }}<span>Acompanhar produtividade</span></a></li>
+      <li><a href="{{ url_for('acompanhamento.operadores') }}"{% if atual == 'acompanhamento.operadores' %} aria-current="page"{% endif %}>{{ icone('operadores') }}<span>Operadores</span></a></li>
+      <li><a href="{{ url_for('acompanhamento.fichas') }}"{% if atual == 'acompanhamento.fichas' %} aria-current="page"{% endif %}>{{ icone('fichas') }}<span>Fichas</span></a></li>
+      {% if pode('importar') %}<li><a href="{{ url_for('acompanhamento.importar') }}"{% if atual == 'acompanhamento.importar' %} aria-current="page"{% endif %}>{{ icone('importar') }}<span>Importar dados</span></a></li>{% endif %}
+      <li><a href="{{ url_for('relatorios.gerar') }}"{% if atual == 'relatorios.gerar' %} aria-current="page"{% endif %}>{{ icone('relatorio') }}<span>Relatório</span></a></li>
+    </ul>
+  </nav>
+  {% endif %}
+  {% block heroi %}{% endblock %}
   <main id="conteudo" tabindex="-1">
     {% block conteudo %}{% endblock %}
   </main>

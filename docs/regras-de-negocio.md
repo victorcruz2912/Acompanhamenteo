@@ -99,6 +99,35 @@ calculados à mão, e `tests/integracao/test_indicadores_base_fornecida.py`, com
   cálculo é feito com todos (na pergunta 3, a pessoa continua comparada com o grupo inteiro), e os
   totais por função continuam sendo do núcleo ([ADR-0019](adr/0019-interface-dos-relatorios.md), D3).
 
+**Telas de acompanhamento** ([ADR-0021](adr/0021-cinco-telas-e-painel-de-produtividade.md), D3):
+não criam indicadores novos. Mostram os da tabela abaixo com estes termos:
+- **busca** = a tentativa da pergunta 3 (regra 5): uma ficha buscada por uma pessoa num dia,
+  encerrada por REC ou DEV; **encontrou a ficha** = terminou em REC conforme. A busca sem buscador
+  identificado (RN-019) fica fora das barras das pessoas, com uma nota;
+- **buscas por dia disponível** = buscas ÷ dias disponíveis da pessoa;
+- **em qual busca foi encontrada** = os dias de busca da ficha (regra 5), com a última faixa
+  juntando 5 ou mais;
+- **por área** = buscas que encontraram a ficha ÷ buscas na área, de **todas** as pessoas; a taxa
+  da área da pergunta 3 (seção 4.1) conta só os buscadores, o grupo comparado, e por isso pode
+  ser um pouco diferente;
+- **área de uma ficha em busca** = a área do lançamento válido mais recente dela;
+- **etapas registradas** = lançamentos em que a pessoa é a responsável;
+- **média por dia útil** = fichas encontradas no período ÷ dias úteis do período. Com menos de
+  2 dias úteis, o painel mostra a **média dos dias anteriores**, a dos dias de contexto. Com menos
+  de 5 dias no período (`MINIMO_DE_DIAS_NO_GRAFICO`), os gráficos por dia mostram antes os dias
+  úteis anteriores, mais claros, até completar 5. Esses dias ficam fora dos números do período;
+- **situação de cada ficha** (tela Fichas) = a do fim do período importado (seção 3), com quem
+  a encontrou (o buscador creditado no REC conforme, RN-019) e quando (a data e a hora desse REC;
+  sem hora, "hora não registrada");
+- **números simplificados:** contagens inteiras, percentuais sem casas (calculados das
+  contagens), no máximo 1 casa nas médias e durações por extenso. O relatório e o CSV mantêm as
+  casas completas;
+- **sino de alertas** ([ADR-0022](adr/0022-sino-de-alertas-e-cartao-de-buscas.md)) = os buscadores
+  **abaixo do padrão dos colegas** pela regra da pergunta 3 (seção 4.1), sempre no **período todo
+  da base**. Só para o perfil Gestor. Estar acima do padrão não vira alerta;
+- o painel não mostra o **tempo médio até encontrar** (ADR-0022): ele continua no relatório, em
+  "Solicitações atendidas e não atendidas".
+
 | Pergunta | Indicador | Como é calculado |
 |---|---|---|
 | 1 | Produção por pessoa, dia, semana e tipo | Lançamentos válidos contados por pessoa, em dois papéis: **buscador** (RED, REC e DEV em que buscou) e **responsável** (etapas que registrou). O REC é separado pelo resultado da conferência. A RED inserida (RN-021) conta só para o buscador. Também é mostrada a produção por hora disponível |

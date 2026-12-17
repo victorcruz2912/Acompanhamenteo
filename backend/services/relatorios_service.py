@@ -104,7 +104,7 @@ class RelatoriosService:
         return [s for s in R.SECOES.values() if s.nome in nomes]
 
     # --- Filtros ------------------------------------------------------------------
-    def _ids(self, filtros: Filtros) -> set[str] | None:
+    def pessoas_escolhidas(self, filtros: Filtros) -> set[str] | None:
         """As pessoas que ficam na tela, ou None (todas)."""
         if not filtros.equipe and not filtros.pessoa:
             return None
@@ -135,7 +135,7 @@ class RelatoriosService:
         """
         secoes = self.escolhidas(filtros.secoes)
         periodo = self._ind.validar_filtros(filtros.inicio, filtros.fim, filtros.atividade)
-        self._ids(filtros)
+        self.pessoas_escolhidas(filtros)
         return RelatorioGerado(
             periodo=R.texto_do_periodo(periodo),
             filtros=self._descrever(filtros),
@@ -148,7 +148,7 @@ class RelatoriosService:
         if secao is None:
             raise SecaoDesconhecida(nome)
         f = self._so_os_que_se_aplicam(secao, filtros)
-        ids = self._ids(f)
+        ids = self.pessoas_escolhidas(f)
 
         def manter(linhas, campo="id_colaborador"):
             return [l for l in linhas if ids is None or getattr(l, campo) in ids]

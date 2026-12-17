@@ -147,30 +147,39 @@ Se aparecer `"banco": "indisponivel"`, confira se o serviço do PostgreSQL está
 rodando e se a senha no `.env` está correta.
 
 Depois, abra <http://127.0.0.1:5000/> e entre com um dos usuários criados no passo 7.
-A página inicial é o **gerador de relatório**
-([ADR-0019](docs/adr/0019-interface-dos-relatorios.md)):
+O menu tem cinco telas ([ADR-0021](docs/adr/0021-cinco-telas-e-painel-de-produtividade.md)):
 
-1. escolha os **filtros**: período, equipe, pessoa e tipo de atividade (em branco, vale tudo);
-2. marque os **assuntos**: pontos de atenção (só o Gestor), produção, evolução semana a semana,
-   tempo em busca, dias sem registro, solicitações e qualidade dos dados;
-3. clique em **Gerar relatório**.
+| Tela | O que mostra |
+|---|---|
+| **Acompanhar produtividade** (página inicial) | O painel do período (atalhos: período todo, última semana, último dia, ou outras datas): fichas encontradas por dia, fichas **ainda em busca** (pendências), em qual busca as fichas foram encontradas, resultado por área e as buscas de cada pessoa. Para o Gestor, também quem está fora do padrão dos colegas |
+| **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro |
+| **Fichas** | Cada ficha com a situação (encontrada ou não encontrada), quando foi encontrada e quem a encontrou; abas e busca pelo número |
+| **Importar dados** (só o Gestor) | Enviar os 4 CSVs pela tela: trata os dados, **substitui a base** e mostra o resumo do tratamento (o mesmo que o passo 6) |
+| **Relatório** | O gerador do relatório de rotina: escolha os filtros e os assuntos e clique em **Gerar relatório** |
 
-- **impressão:** o relatório gerado imprime sem o formulário, um assunto por folha (botão
-  "Imprimir ou salvar em PDF" ou Ctrl+P);
-- **CSV** (só o perfil Gestor): um link em cada tabela, com os filtros aplicados, pronto para o
-  Excel em português.
+Nas telas, os números aparecem simplificados (sem casas desnecessárias); o relatório e o CSV
+mantêm as casas completas. O tema escuro e o tamanho da letra ficam nos botões do topo.
+
+Para o Gestor, o **sino** no topo de todas as telas avisa quem está abaixo do padrão dos colegas
+no período todo da base, com os números, o link para a pessoa e o link para o cálculo
+([ADR-0022](docs/adr/0022-sino-de-alertas-e-cartao-de-buscas.md)).
+
+- **impressão:** toda tela imprime sem o menu e sem os formulários (Ctrl+P); no Relatório, há o
+  botão "Imprimir ou salvar em PDF";
+- **CSV** (só o perfil Gestor): um link em cada tabela do Relatório, com os filtros aplicados,
+  pronto para o Excel em português.
 
 Onde está a resposta de cada pergunta do desafio:
 
-| Pergunta | Assunto |
+| Pergunta | Onde |
 |---|---|
-| 1 | Produção por pessoa, dia, semana e tipo de atividade |
-| 2 | Evolução semana a semana (com a base inteira: semana 2 × semana 1) |
-| 3 | Pontos de atenção: buscadores fora do padrão do grupo |
-| 4 | Qualidade dos dados (vem desmarcado: marque para ver) |
-| 5 e 6 | Tempo em busca e distribuição da jornada |
-| 7 | Dias sem lançamento e sem ausência |
-| 8 | Solicitações atendidas e não atendidas |
+| 1 | Relatório → Produção por pessoa, dia, semana e tipo de atividade; também em Operadores |
+| 2 | Relatório → Evolução semana a semana (com a base inteira: semana 2 × semana 1); no painel, "Última semana" |
+| 3 | Relatório → Pontos de atenção; também em Acompanhar produtividade e em Operadores (só o Gestor) |
+| 4 | Relatório → Qualidade dos dados (vem desmarcado: marque para ver); e o resumo da Importação |
+| 5 e 6 | Relatório → Tempo em busca e distribuição da jornada; o % da jornada também no painel e em Operadores |
+| 7 | Relatório → Dias sem lançamento e sem ausência; também no painel e em Operadores |
+| 8 | Relatório → Solicitações atendidas e não atendidas; no painel (encontradas e ainda em busca) e em Fichas |
 
 Toda página, menos `/entrar` e `/saude`, exige login. A sessão expira depois de 30 minutos
 sem uso, e 5 senhas erradas seguidas bloqueiam o usuário por 15 minutos.

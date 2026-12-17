@@ -22,6 +22,7 @@ ETAPAS_UNICAS_DA_FICHA = {DIS, ENC, COM, PER}  # ocorrem uma vez por ficha (flux
 # --- Valores definidos no dicionário ---
 CONFORME = "conforme"
 DIVERGENTE = "divergente"
+PRIORIDADE_URGENTE = "URGENTE"   # prioridade: "URGENTE ou NORMAL" (dicionário, campo prioridade)
 FUNCAO_LIDER = "Líder de equipe"
 FUNCAO_BUSCADOR = "Buscador"
 
@@ -66,3 +67,6 @@ TAMANHO_MAXIMO_DA_SENHA = 128  # uma senha gigante tornaria o cálculo do hash l
 TENTATIVAS_ANTES_DO_BLOQUEIO = 5  # senhas erradas seguidas
 MINUTOS_DE_BLOQUEIO = 15
 MINUTOS_DE_INATIVIDADE = 30    # depois disso, a sessão expira e é preciso entrar de novo
+
+# Importação pela tela (ADR-0020). A base fornecida tem menos de 100 KB.
+TAMANHO_MAXIMO_DO_ENVIO_MB = 5  # os 4 arquivos juntos; acima disso, o envio é recusado

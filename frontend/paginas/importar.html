@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Importar dados{% endblock %}
+{% block conteudo %}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Importar dados</h1>
+      <p class="subtitulo">Troque a base usada por todas as telas e relatórios.</p>
+    </div>
+  </div>
+  <p class="aviso" role="note">{{ icone('alerta') }}<span>Envie os 4 arquivos CSV, no formato do dicionário de dados (UTF-8, separados por ponto e
+    vírgula). A importação trata os dados (duplicados, campos ausentes, datas e horas em outro formato...) e
+    <strong>substitui a base inteira</strong>: todas as telas e relatórios passam a usar a nova base.
+    Faz o mesmo que o comando <code>python -m database.seeds.importar</code>.</span></p>
+
+  {{ m.erros(erro, None) }}
+
+  <form method="post" action="{{ url_for('acompanhamento.importar') }}" enctype="multipart/form-data" class="filtros importacao" aria-label="Enviar os arquivos">
+    <fieldset>
+      <legend>Arquivos (até {{ limite_mb }} MB no total)</legend>
+      <div class="campos">
+        {% for campo, nome in arquivos.items() %}
+          <p><label for="{{ campo }}">{{ nome }}</label>
+             <input type="file" id="{{ campo }}" name="{{ campo }}" accept=".csv,text/csv" required></p>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Período (opcional)</legend>
+      <p class="dica">Em branco, o período vai do primeiro ao último dia com lançamentos.</p>
+      <div class="campos">
+        <p><label for="inicio">Data inicial</label><input type="date" id="inicio" name="inicio"></p>
+        <p><label for="fim">Data final</label><input type="date" id="fim" name="fim"></p>
+      </div>
+    </fieldset>
+    <p class="botoes"><button type="submit">{{ icone('importar') }}Importar e substituir a base</button></p>
+  </form>
+
+  {% if resultado %}
+    <section class="cartao resultado" aria-labelledby="titulo-resultado">
+      <h2 id="titulo-resultado" role="status">Importação {{ resultado.id_importacao }} concluída</h2>
+      <dl class="resumo">
+        <div><dt>Período</dt><dd>{{ resultado.periodo.inicio | br('data') }} a {{ resultado.periodo.fim | br('data') }} ({{ 'informado' if resultado.periodo.informado else 'inferido dos dados' }})</dd></div>
+        <div><dt>Linhas do arquivo de produção</dt><dd>{{ resultado.total_linhas | br('numero') }}</dd></div>
+        <div><dt>Descartadas (fora dos cálculos)</dt><dd>{{ resultado.descartadas | br('numero') }}</dd></div>
+        <div><dt>Sinalizadas (nos cálculos, para análise)</dt><dd>{{ resultado.sinalizadas | br('numero') }}</dd></div>
+        <div><dt>Registros inseridos pelo tratamento</dt><dd>{{ resultado.inseridos | br('numero') }}</dd></div>
+        {% for situacao, n in resultado.fichas_por_situacao.items() %}<div><dt>Fichas: {{ situacoes.get(situacao, situacao) }}</dt><dd>{{ n | br('numero') }}</dd></div>{% endfor %}
+      </dl>
+      {% if resultado.ocorrencias_por_regra %}
+        <div class="tabela"><div class="rolagem" role="region" aria-labelledby="titulo-regras" tabindex="0">
+          <table><caption id="titulo-regras">Tratamentos aplicados, por regra</caption>
+            <thead><tr><th scope="col">Regra</th><th scope="col" class="num">Ocorrências</th></tr></thead>
+            <tbody>{% for regra, n in resultado.ocorrencias_por_regra.items() %}<tr><th scope="row">{{ regra }}</th><td class="num">{{ n | br('numero') }}</td></tr>{% endfor %}</tbody>
+          </table></div>
+          <p class="nota">As regras estão descritas em docs/regras-de-negocio.md.</p></div>
+      {% endif %}
+      {% for aviso in resultado.avisos %}<p class="aviso" role="note">{{ icone('alerta') }}<span>{{ aviso }}</span></p>{% endfor %}
+      {% if resultado.inconsistencias %}
+        <p class="erro">{{ icone('alerta') }}<span>Inconsistências encontradas:</span></p>
+        <ul>{% for item in resultado.inconsistencias %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="sucesso">{{ icone('check') }}<span>Verificação de coerência: certa (toda ficha comunicada ao solicitante está encontrada).</span></p>
+      {% endif %}
+      <p class="botoes">
+        <a class="botao" href="{{ url_for('acompanhamento.produtividade') }}">Acompanhar produtividade com a nova base</a>
+        <a href="{{ url_for('relatorios.gerar', gerar=1, secao='qualidade', _anchor='resultado') }}">Ver a qualidade dos dados</a>
+      </p>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -66,8 +66,11 @@ class ImportacaoService:
     def __init__(self, repositorio: RepositorioDeImportacao) -> None:
         self._repositorio = repositorio
 
-    def importar(self, pasta: Path, periodo: Periodo | None = None) -> ResultadoImportacao:
+    def importar(self, pasta: Path, periodo: Periodo | None = None, origem: str | None = None) -> ResultadoImportacao:
+        """origem: de onde veio a base (por padrão, a pasta); a tela informa quem enviou."""
         base, fichas = processar(pasta, periodo)
+        if origem:
+            base.origem = origem
         lancs = base.tratamento.lancamentos
         id_importacao = self._repositorio.substituir_base(base)
         return ResultadoImportacao(

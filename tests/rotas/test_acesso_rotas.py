@@ -126,7 +126,7 @@ def test_gestor_abre_a_rota_do_gestor(cliente, usuarios, entrar):
 
 def test_gerador_do_consulta_nao_mostra_o_que_ele_nao_pode_ver(cliente, usuarios, entrar):
     entrar(cliente, "consulta-teste")
-    pagina = cliente.get("/", follow_redirects=True).get_data(as_text=True)
+    pagina = cliente.get("/relatorios/").get_data(as_text=True)
 
     assert 'value="producao"' in pagina
     assert 'value="atencao"' not in pagina  # o assunto nem aparece no formulário
@@ -135,7 +135,7 @@ def test_gerador_do_consulta_nao_mostra_o_que_ele_nao_pode_ver(cliente, usuarios
 
 def test_gerador_do_gestor_mostra_tudo(cliente, usuarios, entrar):
     entrar(cliente, "chefe-teste")
-    pagina = cliente.get("/", follow_redirects=True).get_data(as_text=True)
+    pagina = cliente.get("/relatorios/").get_data(as_text=True)
     assert 'value="atencao"' in pagina and "não vê os pontos de atenção" not in pagina
 
 

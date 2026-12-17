@@ -31,6 +31,7 @@ class ResumoFicha:
     comunicada: bool                 # tem COM
     tempo_busca_h: float | None      # encontrada, com hora conhecida: tempo exato
     tempo_ate_corte_h: float | None  # em aberto: tempo mínimo até o fim do período
+    quem_encontrou: str | None = None  # buscador creditado no REC conforme (None: não encontrada ou sem buscador)
 
 
 def _horas(inicio: datetime, fim: datetime) -> float:
@@ -75,6 +76,7 @@ def resumir_fichas(lancamentos: list[LancamentoTratado], prioridades: dict[str, 
             comunicada=any(l.codigo == P.COM for l in ls),
             tempo_busca_h=tempo,
             tempo_ate_corte_h=tempo_corte,
+            quem_encontrou=achado.buscador_creditado if achado else None,
         )
     return resumos
 

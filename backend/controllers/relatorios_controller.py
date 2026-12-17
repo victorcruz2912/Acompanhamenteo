@@ -8,49 +8,37 @@ Camada: CONTROLLER. Sem regra de negócio. Para cada requisição:
   3. pede o relatório ao RelatoriosService;
   4. escolhe a resposta: a página (formulário + relatório), o arquivo CSV ou a mensagem de erro.
 
-O repositório dos indicadores vem de app.extensions (CHAVE_REPOSITORIO_DE_INDICADORES):
-na aplicação, é o do banco; nos testes de rota, pode ser um que lê os CSVs, sem banco.
+O repositório dos indicadores vem de app.extensions (controllers/apoio.py).
 """
-from flask import Response, abort, current_app, g, render_template, request
-from pydantic import ValidationError
+from flask import Response, abort, render_template, request
 
+from backend.controllers.apoio import HTTP_PEDIDO_INVALIDO, indicadores, ler_entrada, preenchidos
+from backend.controllers.apoio import pode as _pode
 from backend.server.acesso import verificar_permissao
-from backend.server.sessao import obter_sessao
 from backend.services import acesso
-from backend.services.indicadores_service import FiltroInvalido, IndicadoresService, SemBaseImportada
+from backend.services.indicadores_service import FiltroInvalido, SemBaseImportada
 from backend.services.relatorios import SECOES
 from backend.services.relatorios_service import Filtros, RelatoriosService
 from backend.validators.filtros_schemas import ROTULOS, FiltrosEntrada
 
-CHAVE_REPOSITORIO_DE_INDICADORES = "repositorio_de_indicadores"
-HTTP_PEDIDO_INVALIDO = 400
 CAMPOS_DE_FILTRO = ("inicio", "fim", "atividade", "equipe", "pessoa")
 PEDIU_O_RELATORIO = "gerar"   # campo escondido do formulário: o botão "Gerar relatório" foi usado
 
 
 def _servico() -> RelatoriosService:
-    repositorio = current_app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES](obter_sessao())
-    return RelatoriosService(IndicadoresService(repositorio))
-
-
-def _pode(permissao: str) -> bool:
-    return acesso.pode(g.usuario.perfil, permissao)
+    return RelatoriosService(indicadores())
 
 
 def _ler_filtros() -> tuple[Filtros, str | None]:
-    valores = {campo: request.args.get(campo, "") for campo in CAMPOS_DE_FILTRO}
-    try:
-        entrada = FiltrosEntrada(**valores, secao=request.args.getlist("secao"))
-    except ValidationError as erro:
-        campo = str(erro.errors()[0]["loc"][0])
-        return Filtros(), f"Valor inválido no filtro \"{ROTULOS.get(campo, campo)}\". Confira o que foi digitado."
+    entrada, erro = ler_entrada(FiltrosEntrada, ROTULOS, secao=request.args.getlist("secao"))
+    if erro:
+        return Filtros(), erro
     dados = entrada.model_dump()
     return Filtros(secoes=tuple(dados.pop("secao")), **dados), None
 
 
 def _filtros_preenchidos() -> dict[str, str]:
-    """Os filtros da URL, para o formulário voltar preenchido e para os links de CSV."""
-    return {campo: request.args[campo] for campo in CAMPOS_DE_FILTRO if request.args.get(campo)}
+    return preenchidos(CAMPOS_DE_FILTRO)
 
 
 def gerar():

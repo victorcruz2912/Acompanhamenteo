@@ -126,35 +126,47 @@ class Disparidade:
 
 
 @dataclass
-class _Tentativa:
+class Tentativa:
+    """Uma busca: uma ficha, buscada por uma pessoa num dia, encerrada por REC ou DEV (regra 5)."""
+    pessoa: str | None       # None: sem buscador identificado (RN-019)
+    id_ficha: str
+    dia: date
     area: str
     encontrada: bool = False
 
 
-def _tentativas(base: BaseTratada, periodo: Periodo) -> tuple[dict[str, list[_Tentativa]], int]:
+def tentativas(base: BaseTratada, periodo: Periodo) -> list[Tentativa]:
     """
-    Tentativas de cada pessoa no período: uma por (buscador, ficha, dia) com REC ou DEV.
-    Um REC divergente seguido de REC conforme no mesmo dia é UMA tentativa, encontrada.
-    Também devolve quantas tentativas ficaram sem buscador identificado.
+    As tentativas do período: uma por (buscador, ficha, dia) com REC ou DEV. Um REC divergente
+    seguido de REC conforme no mesmo dia é UMA tentativa, encontrada. Sem buscador identificado,
+    a tentativa existe (alguém buscou), mas fica sem pessoa: uma por (ficha, dia).
+    Também usada pelas telas (ADR-0021), onde cada tentativa é uma "busca".
     """
-    por_chave: dict[tuple[str, str, date], _Tentativa] = {}
-    sem_buscador = set()
+    por_chave: dict[tuple[str | None, str, date], Tentativa] = {}
     for l in base.tratamento.validos():
         if l.codigo not in (P.REC, P.DEV) or not periodo.contem(l.data):
             continue
-        if not l.buscador_creditado:
-            sem_buscador.add((l.id_ficha, l.data))
-            continue
-        tentativa = por_chave.setdefault((l.buscador_creditado, l.id_ficha, l.data), _Tentativa(l.area.strip()))
+        pessoa = l.buscador_creditado or None
+        tentativa = por_chave.setdefault((pessoa, l.id_ficha, l.data),
+                                         Tentativa(pessoa, l.id_ficha, l.data, l.area.strip()))
         if l.codigo == P.REC and l.resultado == P.CONFORME:
             tentativa.encontrada = True
+    return list(por_chave.values())
+
+
+def _tentativas(base: BaseTratada, periodo: Periodo) -> tuple[dict[str, list[Tentativa]], int]:
+    """As tentativas de cada pessoa no período, e quantas ficaram sem buscador identificado."""
     por_pessoa = defaultdict(list)
-    for (pessoa, _, _), tentativa in por_chave.items():
-        por_pessoa[pessoa].append(tentativa)
-    return por_pessoa, len(sem_buscador)
+    sem_buscador = 0
+    for t in tentativas(base, periodo):
+        if t.pessoa is None:
+            sem_buscador += 1
+        else:
+            por_pessoa[t.pessoa].append(t)
+    return por_pessoa, sem_buscador
 
 
-def _por_area(tentativas: list[_Tentativa]) -> dict[str, tuple[int, int]]:
+def _por_area(tentativas: list[Tentativa]) -> dict[str, tuple[int, int]]:
     """{área: (tentativas, encontradas)}, sem as tentativas sem área."""
     contagem = defaultdict(lambda: [0, 0])
     for t in tentativas:
@@ -233,8 +245,11 @@ def disparidade(base: BaseTratada, periodo: Periodo, limite: float = P.LIMITE_DE
         razao = conta["encontradas"] / conta["esperadas"] if conta["esperadas"] else None
 
         if conta["n"] < minimo_da_pessoa:
-            situacao, motivo = INSUFICIENTE, (f"{conta['n']} tentativas no período; o mínimo para comparar "
-                                              f"é {minimo_da_pessoa}.")
+            # Se parte das tentativas ficou fora da conta, a frase mostra os dois números: a tela
+            # do operador mostra o total de buscas ao lado, e um número só pareceria errado.
+            contadas = (f"{conta['n'] + conta['fora']} tentativas no período, {conta['n']} em áreas com "
+                        f"dados suficientes dos colegas" if conta["fora"] else f"{conta['n']} tentativas no período")
+            situacao, motivo = INSUFICIENTE, f"{contadas}; o mínimo para comparar é {minimo_da_pessoa}."
         elif aviso_do_grupo:
             situacao, motivo = INSUFICIENTE, aviso_do_grupo
         elif razao is None:

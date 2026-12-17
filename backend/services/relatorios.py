@@ -196,7 +196,7 @@ def rotulo_da_pessoa(id_colaborador: str, nome: str | None) -> str:
     return f"{id_colaborador} {nome}" if nome else id_colaborador
 
 
-def _maximo(valores) -> float:
+def maior_valor(valores) -> float:
     return max([v for v in valores if v] or [0])
 
 
@@ -237,7 +237,7 @@ def producao(secao: Secao, periodo: Periodo, linhas: list) -> Relatorio:
         "Lançamentos creditados por pessoa", EMPILHADO, list(PAPEIS.values()),
         [LinhaDoGrafico(rotulo_da_pessoa(p, nomes[p]), [b, r], f"{b} como buscador, {r} como responsável")
          for p, (b, r) in pessoas.items()],
-        _maximo(b + r for b, r in pessoas.values()),
+        maior_valor(b + r for b, r in pessoas.values()),
     )
     resumo = [
         Item("Pessoas", len(pessoas), F.NUMERO),
@@ -303,7 +303,7 @@ def evolucao(secao: Secao, e, por_pessoa: list[list], filtrado: bool) -> Relator
     grafico = Grafico(
         "Lançamentos creditados por pessoa, semana a semana", AGRUPADO, rotulos,
         [LinhaDoGrafico(p, semanas, " → ".join(F.numero(v) for v in semanas)) for p, semanas in totais.items()],
-        _maximo(v for semanas in totais.values() for v in semanas),
+        maior_valor(v for semanas in totais.values() for v in semanas),
     )
     tabelas = [
         Tabela("evolucao-por-pessoa", "Evolução por pessoa", _colunas_da_evolucao("Pessoa"),
@@ -338,7 +338,7 @@ def disparidade(secao: Secao, d: Disparidade, pessoas: list, ver_ausencias: bool
         [LinhaDoGrafico(rotulo_da_pessoa(p.id_colaborador, p.nome), [p.razao],
                         F.numero(p.razao, 2) if p.razao is not None else p.situacao)
          for p in pessoas if p.situacao != FORA],
-        max(2.0, _maximo(p.razao for p in pessoas_com_razao) * 1.1),
+        max(2.0, maior_valor(p.razao for p in pessoas_com_razao) * 1.1),
         referencias=[(abaixo, f"{F.numero(abaixo, 2)}: abaixo do padrão"), (1.0, "1,00: o padrão"),
                      (acima, f"{F.numero(acima, 2)}: acima do padrão")],
     )
@@ -411,7 +411,7 @@ def qualidade(secao: Secao, q, periodo: Periodo) -> Relatorio:
     grafico = Grafico(
         "Ocorrências por regra", SIMPLES, ["Ocorrências"],
         [LinhaDoGrafico(f"{r.regra} ({r.acao})", [r.ocorrencias], F.numero(r.ocorrencias)) for r in q.por_regra],
-        _maximo(r.ocorrencias for r in q.por_regra),
+        maior_valor(r.ocorrencias for r in q.por_regra),
     )
     resumo = [
         Item("Linhas do arquivo de produção", q.linhas_do_arquivo, F.NUMERO),
@@ -506,7 +506,7 @@ def dias_sem_registro(secao: Secao, periodo: Periodo, dias: list) -> Relatorio:
     )
     grafico = Grafico("Dias sem lançamento, por pessoa", SIMPLES, ["Dias"],
                       [LinhaDoGrafico(p, [n], f"{n} dia(s)") for p, n in contagem.items()],
-                      _maximo(contagem.values()))
+                      maior_valor(contagem.values()))
     resumo = [Item("Dias sem lançamento (somando todas as pessoas)", len(dias), F.NUMERO),
               Item("Pessoas com pelo menos um dia", len(contagem), F.NUMERO)]
     return Relatorio(secao, texto_do_periodo(periodo), resumo, [grafico] if contagem else [], [tabela])
@@ -540,7 +540,7 @@ def solicitacoes(secao: Secao, s) -> Relatorio:
         LinhaDoGrafico("Atendidas", [s.atendidas], F.numero(s.atendidas)),
         LinhaDoGrafico("Não atendidas", [s.nao_atendidas], F.numero(s.nao_atendidas)),
         LinhaDoGrafico("Em aberto", [s.em_aberto], F.numero(s.em_aberto)),
-    ], _maximo([s.atendidas, s.nao_atendidas, s.em_aberto]))
+    ], maior_valor([s.atendidas, s.nao_atendidas, s.em_aberto]))
     resumo = [
         Item("Situação calculada em", s.data_de_corte, F.DATA_HORA),
         Item("Atendidas (encontradas no período)", s.atendidas, F.NUMERO),

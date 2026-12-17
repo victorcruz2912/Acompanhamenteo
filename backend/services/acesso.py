@@ -32,9 +32,10 @@ VER_INDICADORES = "ver_indicadores"  # perguntas 1, 2 e 4 a 8
 VER_DISPARIDADE = "ver_disparidade"  # pergunta 3: alerta sobre uma pessoa
 VER_AUSENCIAS = "ver_ausencias"      # tipo da ausência (folga, férias): vida pessoal
 EXPORTAR = "exportar"                # baixar os dados em CSV: tira os dados do sistema
+IMPORTAR = "importar"                # trocar a base inteira pela tela (ADR-0020)
 
 PERMISSOES = {
-    P.PERFIL_GESTOR: frozenset({VER_INDICADORES, VER_DISPARIDADE, VER_AUSENCIAS, EXPORTAR}),
+    P.PERFIL_GESTOR: frozenset({VER_INDICADORES, VER_DISPARIDADE, VER_AUSENCIAS, EXPORTAR, IMPORTAR}),
     P.PERFIL_CONSULTA: frozenset({VER_INDICADORES}),
 }
 

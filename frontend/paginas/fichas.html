@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Fichas{% endblock %}
+{% block conteudo %}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Fichas</h1>
+      <p class="subtitulo">{% if tela %}{{ tela.referencia }}{% else %}A situação de cada ficha e quem a encontrou.{% endif %}</p>
+    </div>
+    <form class="pesquisa" method="get" action="{{ url_for('acompanhamento.fichas') }}" role="search" aria-label="Buscar ficha pelo número">
+      {% if args.get('situacao') %}<input type="hidden" name="situacao" value="{{ args.get('situacao') }}">{% endif %}
+      <label for="busca" class="visualmente-oculto">Número da ficha</label>
+      <span class="campo-pesquisa">{{ icone('lupa') }}<input type="search" id="busca" name="busca" value="{{ args.get('busca', '') }}" placeholder="Número da ficha" maxlength="30" autocomplete="off"></span>
+      <button type="submit">Buscar</button>
+    </form>
+  </div>
+
+  {{ m.erros(erro, sem_base) }}
+
+  {% if tela %}
+    <nav class="abas" aria-label="Situação das fichas">
+      <ul>
+        {% for aba in tela.abas %}
+          <li><a href="{{ url_for('acompanhamento.fichas', situacao=aba.filtro, busca=args.get('busca')) }}"{% if aba.atual %} aria-current="page"{% endif %}>{{ aba.rotulo }} <span class="contagem">{{ aba.quantidade }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <section class="cartao lista" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista" class="visualmente-oculto">Lista de fichas</h2>
+      {% if tela.linhas %}
+        <table class="tabela-fichas">
+          <caption class="visualmente-oculto">Fichas: situação, quando foram encontradas e por quem</caption>
+          <thead>
+            <tr><th scope="col">Ficha</th><th scope="col">Situação</th><th scope="col">Encontrada em</th><th scope="col">Quem encontrou</th></tr>
+          </thead>
+          <tbody>
+            {% for f in tela.linhas %}
+              <tr>
+                <th scope="row"><span class="numero-ficha">{{ f.id_ficha }}</span>{% if f.urgente %}<span class="etiqueta-urgente">Urgente</span>{% endif %}</th>
+                <td>
+                  <span class="selo {{ f.classe }}">{{ icone({'encontrada': 'check', 'em-busca': 'relogio'}.get(f.classe, 'x')) }}{{ f.situacao }}</span>
+                  {% if f.detalhe %}<span class="detalhe-selo">{{ f.detalhe }}</span>{% endif %}
+                </td>
+                <td data-rotulo="Encontrada em">{% if f.quando %}{{ f.quando }}{% else %}<span class="vazio" aria-hidden="true">—</span><span class="visualmente-oculto">não se aplica</span>{% endif %}</td>
+                <td data-rotulo="Quem encontrou">{% if f.quem_id %}<a href="{{ url_for('acompanhamento.operadores', pessoa=f.quem_id) }}">{{ f.quem }}</a>{% elif f.quem %}{{ f.quem }}{% else %}<span class="vazio" aria-hidden="true">—</span><span class="visualmente-oculto">não se aplica</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="sem-resultado">Nenhuma ficha com esse número{% if args.get('situacao') %} nesta aba{% endif %}.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

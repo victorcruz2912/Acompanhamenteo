@@ -2,52 +2,21 @@
 Testes das ROTAS do gerador de relatório (ADR-0019): formulário, assuntos, filtros,
 permissões, CSV, acessibilidade e impressão.
 
-A base vem dos CSVs fornecidos (lida uma vez por execução), no lugar do banco:
-o repositório dos indicadores é trocado em app.extensions. Assim os testes não
-dependem de uma importação no banco de teste.
+A base vem dos CSVs fornecidos, no lugar do banco (RepositorioFixo, em conftest.py).
 """
-from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
 
-from backend.controllers.relatorios_controller import CHAVE_REPOSITORIO_DE_INDICADORES
-from backend.services.importacao_service import processar
+from backend.controllers.apoio import CHAVE_REPOSITORIO_DE_INDICADORES
 from backend.services.relatorios import SECOES
-from tests.rotas.conftest import CONSULTA, GESTOR
-
-PASTA = Path(__file__).resolve().parents[2] / "database" / "dados"
-
-
-class RepositorioFixo:
-    def __init__(self, base):
-        self.base = base
-
-    def carregar_base(self):
-        return self.base
-
-
-@pytest.fixture(scope="session")
-def base_fornecida():
-    return processar(PASTA)[0]
+from tests.rotas.conftest import GESTOR, RepositorioFixo
 
 
 @pytest.fixture
 def app(app, base_fornecida):
     app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = lambda sessao: RepositorioFixo(base_fornecida)
     return app
-
-
-@pytest.fixture
-def gestor(cliente, entrar):
-    entrar(cliente, GESTOR)
-    return cliente
-
-
-@pytest.fixture
-def consulta(cliente, entrar):
-    entrar(cliente, CONSULTA)
-    return cliente
 
 
 def _html(resposta):
@@ -67,11 +36,6 @@ OPERACIONAIS = [n for n in SECOES if n != "atencao"]
 
 
 # --- Formulário ---
-
-def test_pagina_inicial_e_o_gerador(gestor):
-    resposta = gestor.get("/")
-    assert resposta.status_code == 302 and resposta.headers["Location"] == "/relatorios/"
-
 
 def test_formulario_vem_com_os_assuntos_marcados_e_sem_relatorio(gestor):
     html = _html(gestor.get("/relatorios/"))
@@ -93,6 +57,22 @@ def test_gerar_sem_nenhum_assunto_explica_o_que_fazer(gestor):
     resposta = gestor.get(_url())
     assert resposta.status_code == 400
     assert "Marque pelo menos um assunto" in _html(resposta)
+
+
+def test_gerar_leva_direto_ao_resultado(gestor):
+    # Sem a âncora, a página voltava ao topo, com o relatório abaixo do formulário, fora da
+    # tela: parecia que o botão não tinha funcionado.
+    assert 'action="/relatorios/#resultado"' in _html(gestor.get("/relatorios/"))
+    html = _html(gestor.get(_url("producao")))
+    assert html.index('<div id="resultado"') < html.index('id="relatorio"')
+    # O erro também fica no resultado: quem chega pela âncora o vê.
+    assert "Marque pelo menos um assunto" in _html(gestor.get(_url())).split('<div id="resultado"')[1]
+
+
+def test_texto_longo_da_tabela_nao_espreme_a_coluna(gestor):
+    tabela = _html(gestor.get(_url("atencao"))).split('id="atencao-tabela-0"')[1].split("</table>")[0]
+    assert '<span class="texto-longo">Pela taxa dos colegas nas áreas onde buscou' in tabela
+    assert '<td><span class="texto-longo">Buscador' not in tabela     # o que é curto fica como está
 
 
 def test_listas_dos_filtros_vem_da_base(gestor, base_fornecida):

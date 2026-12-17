@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Acompanhar produtividade{% endblock %}
+{% block conteudo %}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Acompanhar produtividade</h1>
+      {% if tela %}<p class="subtitulo">{{ tela.periodo }} · {{ tela.dias_uteis }}</p>{% endif %}
+    </div>
+    {{ m.periodo(atalhos, base, args, 'acompanhamento.produtividade', tela.periodo if tela else None) }}
+  </div>
+
+  {{ m.erros(erro, sem_base) }}
+
+  {% if tela %}
+  {% set a, b, c, d, e = tela.encontradas, tela.em_busca, tela.buscas, tela.areas, tela.pessoas %}
+  <div class="painel painel-produtividade">
+
+    <section class="cartao cartao-a" aria-labelledby="titulo-encontradas">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="titulo-encontradas">Fichas encontradas</h2>
+          <p class="subtitulo-cartao">Quantas foram encontradas, dia a dia</p>
+        </div>
+        {{ m.abrir('Ver fichas', url_for('acompanhamento.fichas', situacao='encontradas')) }}
+      </div>
+      <p class="numero-grande"><strong>{{ a.numero }}</strong> <span>{{ a.complemento }}</span></p>
+      {{ m.colunas(a.grafico) }}
+      {{ m.destaques(a.destaques) }}
+    </section>
+
+    <section class="cartao azul cartao-b" aria-labelledby="titulo-em-busca">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="titulo-em-busca">Ainda em busca</h2>
+          <p class="subtitulo-cartao">Fichas que ainda não foram encontradas</p>
+        </div>
+        {{ m.abrir('Ver fichas', url_for('acompanhamento.fichas', situacao='nao_encontradas'), 'claro') }}
+      </div>
+      <p class="numero-grande"><strong>{{ b.numero }}</strong> <span>{{ b.complemento }}</span></p>
+      {% for frase in b.frases %}<p class="frase">{{ frase }}</p>{% endfor %}
+      {% if b.pulso %}
+        <figure class="pulso-figura">
+          <figcaption>Em busca no fim de cada dia</figcaption>
+          {{ m.pulso(b.pulso, 'Fichas em busca no fim de cada dia') }}
+          <p class="pulso-eixo" aria-hidden="true"><span>{{ b.pulso_tabela[0][0] }}</span><span>{{ b.pulso_tabela[-1][0] }}</span></p>
+          {{ m.numeros(['Dia', 'Em busca no fim do dia'], b.pulso_tabela, 'Fichas em busca no fim de cada dia') }}
+        </figure>
+      {% endif %}
+      {% if b.urgentes %}
+        <div class="urgentes">
+          <p><strong>{{ b.urgentes }}</strong> {{ b.urgentes_texto }}</p>
+          <span class="trilho claro" aria-hidden="true"><span class="barra w-{{ b.urgentes_largura }}"></span></span>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="cartao cartao-e" aria-labelledby="titulo-pessoas">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="titulo-pessoas">Buscas por pessoa</h2>
+          <p class="subtitulo-cartao">Quanto cada pessoa buscou e quantas fichas encontrou</p>
+        </div>
+        {{ m.abrir('Operadores', url_for('acompanhamento.operadores')) }}
+      </div>
+      {% if e.grupos %}
+        <ul class="legenda-serie">
+          <li><span class="amostra s-azul" aria-hidden="true"></span>Encontrou a ficha</li>
+          <li><span class="amostra s-laranja" aria-hidden="true"></span>Não encontrou</li>
+        </ul>
+        {% for g in e.grupos %}
+          <div class="grupo">
+            <h3>{{ g.nome }} <span>{{ g.resumo }}</span></h3>
+            <ul class="pessoas">
+              {% for p in g.pessoas %}
+                <li data-dica="{{ p.dica }}">
+                  <a class="pessoa" href="{{ url_for('acompanhamento.operadores', pessoa=p.id_colaborador, **args) }}"><span class="nome">{{ p.nome }}</span><span class="funcao">{{ p.funcao }}</span></a>
+                  <span class="trilho-pessoa" aria-hidden="true"><span class="barra-pessoa w-{{ p.largura }}">{% for parte in p.partes %}<span class="parte {{ parte.classe }} w-{{ parte.largura }}"></span>{% endfor %}</span></span>
+                  <span class="numeros-pessoa"><span class="visualmente-oculto">encontrou </span><strong>{{ p.encontradas }}</strong> de {{ p.buscas }}<span class="visualmente-oculto"> buscas</span>{% if p.por_dia %}<small>{{ p.por_dia }}</small>{% endif %}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="vazio">Nenhuma busca no período.</p>
+      {% endif %}
+      <div class="rodape-cartao">
+        {% if e.jornada %}<p>{{ icone('relogio') }}<span>{{ e.jornada }}</span></p>{% endif %}
+        {% for nota in e.notas %}<p>{{ icone('info') }}<span>{{ nota }}</span></p>{% endfor %}
+        {% if e.padrao %}
+          <p>{{ icone('alerta') }}<span class="padrao">{{ e.padrao.texto }}
+            {% if e.padrao.alertas %}
+              <span class="chips">{% for x in e.padrao.alertas %}<a class="chip" href="{{ url_for('acompanhamento.operadores', pessoa=x.id_colaborador, **args) }}">{{ icone('seta-baixo' if x.situacao == 'abaixo' else 'seta-cima') }}{{ x.nome }} ({{ x.situacao }})</a>{% endfor %}</span>
+              <a class="ligacao" href="{{ url_for('relatorios.gerar', gerar=1, secao='atencao', _anchor='resultado', **args) }}">Ver o cálculo no relatório</a>
+            {% endif %}
+          </span></p>
+        {% endif %}
+      </div>
+    </section>
+
+    <div class="lateral">
+    <section class="cartao cartao-c" aria-labelledby="titulo-buscas">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="titulo-buscas">Buscas até encontrar</h2>
+          <p class="subtitulo-cartao">Em qual busca cada ficha foi encontrada</p>
+        </div>
+      </div>
+      {% if c.numero %}
+        <p class="numero-grande"><strong>{{ c.numero }}</strong> <span>{{ c.complemento }}</span></p>
+        {{ m.medidores(c.por_buscas) }}
+      {% else %}
+        <p class="vazio">Nenhuma ficha encontrada no período.</p>
+      {% endif %}
+    </section>
+
+    <section class="cartao cartao-d" aria-labelledby="titulo-areas">
+      <div class="cartao-topo">
+        <div>
+          <h2 id="titulo-areas">Por área</h2>
+          <p class="subtitulo-cartao">Das buscas em cada área, quantas encontraram a ficha</p>
+        </div>
+      </div>
+      {% if d.areas %}{{ m.medidores(d.areas, 'areas') }}{% else %}<p class="vazio">Nenhuma busca no período.</p>{% endif %}
+      {% for nota in d.notas %}<p class="nota">{{ nota }}</p>{% endfor %}
+    </section>
+    </div>
+
+  </div>
+  {% endif %}
+{% endblock %}

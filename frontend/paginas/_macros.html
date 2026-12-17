@@ -1,5 +1,7 @@
 {#
-  _macros.html: peças do gerador de relatório (ADR-0019).
+  _macros.html: peças das páginas. As primeiras são do gerador de relatório (ADR-0019); as do
+  fim, dos painéis de acompanhamento (ADR-0021): gráfico de colunas, linha de pulso, barras,
+  destaques e a escolha do período.
 
   Acessibilidade:
   - tabelas com <caption>, cabeçalhos com scope e a primeira coluna como cabeçalho da linha;
@@ -7,11 +9,15 @@
   - gráficos: as barras (SVG) são decorativas para o leitor de tela; o rótulo e o valor de
     cada barra estão escritos em texto ao lado, e os números completos estão na tabela;
   - cores sempre acompanhadas de legenda e de texto.
-  Sem style="" nem <script> aqui: a política de conteúdo (ADR-0018) os bloqueia.
+  Sem style="" nem <script> aqui: a política de conteúdo (ADR-0018) os bloqueia. Por isso a
+  largura de cada barra é uma classe (w-0 a w-100, no CSS), e não um estilo escrito no HTML.
 #}
+{% from "_icones.html" import icone %}
 
+{# O formulário leva direto ao resultado (#resultado): sem isso, a página recarregava no topo,
+   com o relatório abaixo do formulário, fora da tela, e parecia que nada tinha acontecido. #}
 {% macro formulario(opcoes, args, secoes, marcadas, acao) %}
-<form method="get" action="{{ acao }}" class="filtros" aria-label="Montar o relatório">
+<form method="get" action="{{ acao }}#resultado" class="filtros" aria-label="Montar o relatório">
   <input type="hidden" name="gerar" value="1">
   <fieldset>
     <legend>1. Filtros</legend>
@@ -132,9 +138,10 @@
       <tbody>
         {% for linha in t.linhas %}
           <tr>
-            {% for valor in linha %}{% set c = t.colunas[loop.index0] %}
-              {% if c.identifica %}<th scope="row">{{ c.tela(valor) }}</th>
-              {% else %}<td{% if c.numerica %} class="num"{% endif %}>{{ c.tela(valor) }}</td>{% endif %}
+            {% for valor in linha %}{% set c = t.colunas[loop.index0] %}{% set texto = c.tela(valor) | string %}
+              {% if c.identifica %}<th scope="row">{{ texto }}</th>
+              {% elif texto | length > 40 %}<td><span class="texto-longo">{{ texto }}</span></td>{# um motivo longo não espreme a coluna #}
+              {% else %}<td{% if c.numerica %} class="num"{% endif %}>{{ texto }}</td>{% endif %}
             {% endfor %}
           </tr>
         {% endfor %}
@@ -158,4 +165,108 @@
     {% set csv_url = url_for('relatorios.csv', nome=r.secao.nome, indice=loop.index0, **args) if exportar else None %}
     {{ tabela(t, r.secao.nome ~ '-tabela-' ~ loop.index0, csv_url) }}
   {% endfor %}
+{% endmacro %}
+
+
+{% macro erros(erro, sem_base) %}
+  {% if erro %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></p>{% endif %}
+  {% if sem_base %}<p class="erro" role="alert">{{ icone('alerta') }}<span>Ainda não há dados para mostrar. {{ sem_base }}{% if pode('importar') %} Ou use a tela <a href="{{ url_for('acompanhamento.importar') }}">Importar dados</a>.{% endif %}</span></p>{% endif %}
+{% endmacro %}
+
+
+{# --- Painéis de acompanhamento (ADR-0021) -------------------------------------------- #}
+
+{% macro numeros(cabecalho, linhas, titulo, classe="") %}
+<details class="numeros {{ classe }}">
+  <summary>Ver os números</summary>
+  <div class="rolagem-numeros">
+    <table>
+      <caption class="visualmente-oculto">{{ titulo }}</caption>
+      <thead><tr>{% for c in cabecalho %}<th scope="col"{% if not loop.first %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for linha in linhas %}<tr><th scope="row">{{ linha[0] }}</th>{% for v in linha[1:] %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</details>
+{% endmacro %}
+
+
+{% macro colunas(g) %}
+<figure class="grafico-colunas">
+  <figcaption class="titulo-grafico">{{ g.titulo }}</figcaption>
+  {% if g.legenda %}<ul class="legenda-serie">{% for s in g.series %}<li><span class="amostra {{ s.classe }}" aria-hidden="true"></span>{{ s.nome }}</li>{% endfor %}</ul>{% endif %}
+  <div class="rolagem-grafico">
+    <svg viewBox="0 0 {{ g.largura }} {{ g.altura }}" role="img" aria-label="{{ g.titulo }}. Os números estão em Ver os números." focusable="false">
+      <g class="grade">{% for y, t in g.grade %}<line x1="{{ g.esquerda }}" x2="{{ g.direita }}" y1="{{ y }}" y2="{{ y }}"{% if loop.first %} class="base"{% endif %}></line><text x="{{ g.esquerda - 8 }}" y="{{ y + 4 }}" text-anchor="end">{{ t }}</text>{% endfor %}</g>
+      <g class="marcas">{% for mk in g.marcas %}<path class="marca {{ mk.classe }}" d="{{ mk.caminho }}"></path>{% endfor %}</g>
+      <g class="valores">{% for v in g.valores %}<text x="{{ v.x }}" y="{{ v.y }}" text-anchor="middle">{{ v.texto }}</text>{% endfor %}</g>
+      <g class="eixo">{% for c in g.categorias %}{% if c.rotulo %}<text x="{{ c.x }}" y="{{ g.altura - 7 }}" text-anchor="middle"{% if c.apagada %} class="contexto"{% endif %}>{{ c.rotulo }}</text>{% endif %}{% endfor %}</g>
+      <g class="alvos">{% for c in g.categorias %}<rect class="alvo" x="{{ c.alvo_x }}" y="{{ g.topo_y - 10 }}" width="{{ c.alvo_largura }}" height="{{ g.base_y - g.topo_y + 10 }}" data-dica="{{ c.dica }}"></rect>{% endfor %}</g>
+    </svg>
+  </div>
+  {% if g.nota %}<p class="nota-grafico">{{ g.nota }}</p>{% endif %}
+  {{ numeros(g.cabecalho, g.linhas, g.titulo) }}
+</figure>
+{% endmacro %}
+
+
+{% macro pulso(l, titulo) %}
+<svg class="pulso" viewBox="0 0 {{ l.largura }} {{ l.altura }}" role="img" aria-label="{{ titulo }}. Os números estão em Ver os números." focusable="false">
+  <line class="base" x1="0" x2="{{ l.largura }}" y1="{{ l.base_y }}" y2="{{ l.base_y }}"></line>
+  <path class="linha" d="{{ l.caminho }}"></path>
+  <circle class="ponto" cx="{{ l.ultimo_x }}" cy="{{ l.ultimo_y }}" r="4.5"></circle>
+  {% for x, y, dica in l.pontos %}<circle class="alvo" cx="{{ x }}" cy="{{ y }}" r="11" data-dica="{{ dica }}"></circle>{% endfor %}
+</svg>
+{% endmacro %}
+
+
+{% macro destaques(lista) %}
+{% if lista %}
+<ul class="destaques">
+  {% for d in lista %}<li><span class="rotulo">{{ d.rotulo }}</span><strong class="valor">{{ d.valor }}</strong>{% if d.detalhe %}<span class="detalhe">{{ d.detalhe }}</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+
+{% macro medidores(lista, classe="") %}
+<ul class="medidores {{ classe }}">
+  {% for x in lista %}
+    <li data-dica="{{ x.dica }}">
+      <span class="rotulo">{{ x.rotulo }}</span>
+      <span class="trilho" aria-hidden="true"><span class="barra w-{{ x.largura }}"></span></span>
+      <span class="valor"><strong>{{ x.valor }}</strong>{% if x.detalhe %} <span class="detalhe">{{ x.detalhe }}</span>{% endif %}</span>
+    </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+
+{% macro abrir(texto, url, classe="") %}
+<a class="abrir {{ classe }}" href="{{ url }}">{{ texto }}{{ icone('abrir') }}</a>
+{% endmacro %}
+
+
+{% macro periodo(atalhos, base, args, endpoint, texto_atual=None, extras={}) %}
+{% if base %}
+<div class="periodo">
+  <nav class="atalhos" aria-label="Período">
+    <ul>
+      {% for a in atalhos %}
+        <li><a href="{{ url_for(endpoint, inicio=a.inicio.isoformat() if a.inicio else None, fim=a.fim.isoformat() if a.fim else None, **extras) }}"{% if a.atual %} aria-current="true"{% endif %}>{{ a.rotulo }}</a></li>
+      {% endfor %}
+      {% if texto_atual and not (atalhos | selectattr('atual') | list) %}<li><span class="atual" aria-current="true">{{ texto_atual }}</span></li>{% endif %}
+    </ul>
+  </nav>
+  <details class="outras-datas">
+    <summary>{{ icone('calendario') }}<span>Outras datas</span></summary>
+    <form method="get" action="{{ url_for(endpoint) }}" class="caixa-datas" aria-label="Escolher outro período">
+      {% for chave, valor in extras.items() %}<input type="hidden" name="{{ chave }}" value="{{ valor }}">{% endfor %}
+      <p class="dica">A base vai de {{ base.inicio | br('data') }} a {{ base.fim | br('data') }}.</p>
+      <p><label for="inicio">De</label><input type="date" id="inicio" name="inicio" value="{{ args.get('inicio', '') }}" min="{{ base.inicio.isoformat() }}" max="{{ base.fim.isoformat() }}"></p>
+      <p><label for="fim">Até</label><input type="date" id="fim" name="fim" value="{{ args.get('fim', '') }}" min="{{ base.inicio.isoformat() }}" max="{{ base.fim.isoformat() }}"></p>
+      <button type="submit">Aplicar</button>
+    </form>
+  </details>
+</div>
+{% endif %}
 {% endmacro %}
