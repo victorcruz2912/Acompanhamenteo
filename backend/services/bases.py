@@ -90,7 +90,7 @@ def _leiame(pasta: Path) -> tuple[str | None, str]:
     if not arquivo.is_file():
         return None, ""
     titulo, paragrafo = None, []
-    for linha in arquivo.read_text(encoding="utf-8").splitlines():
+    for linha in arquivo.read_text(encoding="utf-8", errors="replace").splitlines():  # só um texto de apoio
         texto = linha.strip()
         if titulo is None:
             if texto.startswith("# "):

@@ -17,7 +17,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from backend.config.ambiente import Configuracao
+from backend.controllers.importacao_controller import CHAVE_BAIXAR_PLANILHA
 from backend.server.app import RAIZ_DO_PROJETO, create_app
+from backend.services.planilha_online import ErroDaPlanilha
 
 
 @pytest.fixture(scope="session")
@@ -51,7 +53,12 @@ def app(banco_teste_migrado: str):
     )
     aplicacao = create_app(configuracao)
     aplicacao.config["TESTING"] = True
+    aplicacao.extensions[CHAVE_BAIXAR_PLANILHA] = _sem_internet   # nenhum teste acessa a internet (ADR-0026)
     return aplicacao
+
+
+def _sem_internet(id_planilha: str) -> bytes:
+    raise ErroDaPlanilha("Os testes não acessam a internet.")
 
 
 @pytest.fixture

@@ -139,7 +139,8 @@ html:not([data-tema="claro"]) body.entrada button:hover { color: #0b1324; }
 html[data-tema="escuro"] .botao.secundario { color: var(--link); }
 .botao.secundario:hover { background: var(--link); color: #fff; }
 html[data-tema="escuro"] .botao.secundario:hover { color: #0b1324; }
-input[type="date"], input[type="text"], input[type="search"], input[type="password"], select {
+input[type="date"], input[type="text"], input[type="search"], input[type="password"], input[type="time"],
+input[type="number"], input[type="url"], select {
   font: inherit; font-size: .9375rem; color: var(--texto); background: var(--campo);
   border: 1px solid var(--campo-borda); border-radius: .75rem; padding: .55rem .8rem; min-height: 2.75rem; max-width: 100%; }
 input[type="file"] { font: inherit; font-size: .875rem; color: var(--texto-2); max-width: 100%; }
@@ -784,3 +785,23 @@ html[data-tema="escuro"] .dica-flutuante { background: #e6edf7; color: #0b1324; 
 .w-80 { width: 80%; } .w-81 { width: 81%; } .w-82 { width: 82%; } .w-83 { width: 83%; } .w-84 { width: 84%; } .w-85 { width: 85%; } .w-86 { width: 86%; } .w-87 { width: 87%; } .w-88 { width: 88%; } .w-89 { width: 89%; }
 .w-90 { width: 90%; } .w-91 { width: 91%; } .w-92 { width: 92%; } .w-93 { width: 93%; } .w-94 { width: 94%; } .w-95 { width: 95%; } .w-96 { width: 96%; } .w-97 { width: 97%; } .w-98 { width: 98%; } .w-99 { width: 99%; }
 .w-100 { width: 100%; }
+
+/* --- Registros adicionados pela tela e planilha online (ADR-0026) --- */
+.acoes-da-pagina { margin: .9rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.acoes-da-pagina .dica { margin: 0; }
+button:disabled, button:disabled:hover { opacity: .5; cursor: not-allowed; background: var(--link); border-color: var(--link); }
+.filtros .largo, .cadastro .largo { grid-column: 1 / -1; margin: 0; }
+.cadastro .campos p { align-content: start; }
+.cadastro .campos .dica { margin: 0; }
+.motivos { margin: 0 0 1rem; padding-left: 1.25rem; }
+.adicionados h2 { margin-bottom: .2rem; }
+.adicionados .dica { margin: 0 0 .75rem; }
+.planilha-online { border-left: 5px solid var(--link); }
+.planilha-online form { display: inline-flex; margin: 0; }
+.planilha-online .botoes { flex-wrap: wrap; margin-top: 1rem; }
+.conectar-planilha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.conectar-planilha .campos { grid-template-columns: 1fr; }
+.conectar-planilha ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .35rem; font-size: .9375rem; }
+.aviso-de-sincronizacao { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 70; max-width: 24rem; margin: 0;
+                          box-shadow: var(--sombra); }
+.aviso-de-sincronizacao[hidden] { display: none; }

@@ -36,14 +36,12 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0022](0022-sino-de-alertas-e-cartao-de-buscas.md) | Sino de alertas no topo e cartão de buscas no lugar do tempo médio | aceita (quem vê o sino substituído em parte pela 0023) | 2026-12-17 |
 | [0023](0023-percurso-da-ficha-fila-e-alertas.md) | Calcular o percurso de cada ficha num só lugar, com a fila do próximo dia útil e os alertas de fichas | aceita | 2026-12-17 |
 | [0024](0024-bases-e-qualidade-dos-dados-na-tela.md) | Mostrar as bases e a qualidade dos dados na tela, com uma base de teste gerada por simulação | aceita | 2026-12-17 |
+| [0025](0025-execucao-pela-comissao.md) | Garantir que a comissão rode o projeto seguindo só o README, com qualquer base de mesma estrutura | aceita | 2026-12-18 |
+| [0026](0026-registros-pela-tela-e-planilha-online.md) | Adicionar colaboradores e registros de fichas pela tela e acompanhar uma planilha online (Google Planilhas) | aceita | 2026-12-18 |
 
-## Próximas decisões previstas
+## Como a numeração chegou até aqui
 
-| Nº | Decisão a tomar |
-|---|---|
-| 0025 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
-
-As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;
+As definições dos indicadores, que não estavam previstas na lista de próximas decisões, viraram a ADR-0015;
 por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido registrada).
 
 A ADR-0017, que ajustou a regra de disparidade, também não estava prevista; as decisões
@@ -55,3 +53,7 @@ telas de acompanhamento, na mesma Meta, viraram a 0020, e a reorganização em c
 viraram a 0022, e o percurso das fichas com os alertas de fichas, pedido em seguida, a 0023. As
 telas Bases e Qualidade dos dados, com a base de teste, viraram a 0024, e a execução pela comissão
 passou a ser a 0025.
+
+Os registros adicionados pela tela e a planilha online, pedidos em 17/12, viraram a 0026. A 0025,
+reservada para a execução pela comissão, foi escrita na entrega (Meta 08), depois da 0026; por isso
+as duas têm a mesma data.

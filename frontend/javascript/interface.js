@@ -111,3 +111,42 @@ document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("scroll", esconder, { passive: true });
   document.addEventListener("keydown", function (evento) { if (evento.key === "Escape") { esconder(); } });
 });
+
+/*
+  Planilha online (ADR-0026). Com a planilha em uso, a página traz data-verificar-planilha: a cada
+  data-intervalo segundos, a tela pergunta ao servidor se a planilha mudou. Se mudou (o servidor já
+  importou a versão nova), aparece o aviso e a tela recarrega sozinha, a não ser que a pessoa esteja
+  digitando num campo: aí o aviso fica, com o link "Atualizar a tela".
+  Sem ninguém mexendo na tela por MINUTOS_SEM_USO, a conferência para (a sessão expira do mesmo jeito).
+*/
+document.addEventListener("DOMContentLoaded", function () {
+  var endereco = document.body.getAttribute("data-verificar-planilha");
+  if (!endereco) { return; }
+  var segundos = parseInt(document.body.getAttribute("data-intervalo"), 10) || 30;
+  var MINUTOS_SEM_USO = 30;
+  var aviso = document.getElementById("aviso-de-sincronizacao");
+  var ultimoUso = Date.now();
+  ["click", "keydown", "scroll", "mousemove", "touchstart"].forEach(function (tipo) {
+    document.addEventListener(tipo, function () { ultimoUso = Date.now(); }, { passive: true });
+  });
+
+  function digitando() {
+    var ativo = document.activeElement;
+    return ativo && /^(INPUT|SELECT|TEXTAREA)$/.test(ativo.tagName);
+  }
+
+  var temporizador = window.setInterval(function () {
+    if (Date.now() - ultimoUso > MINUTOS_SEM_USO * 60 * 1000) { window.clearInterval(temporizador); return; }
+    fetch(endereco, { method: "POST", credentials: "same-origin", headers: { "Accept": "application/json" } })
+      .then(function (resposta) {
+        if (resposta.redirected || !resposta.ok) { window.clearInterval(temporizador); return null; }
+        return resposta.json();
+      })
+      .then(function (dados) {
+        if (!dados || dados.situacao !== "atualizada") { return; }
+        if (aviso) { aviso.hidden = false; }
+        if (!digitando()) { window.setTimeout(function () { window.location.reload(); }, 1500); }
+      })
+      .catch(function () { /* sem conexão agora: tenta de novo no próximo intervalo */ });
+  }, segundos * 1000);
+});

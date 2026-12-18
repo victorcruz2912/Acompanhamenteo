@@ -9,6 +9,11 @@ se um único byte de um CSV mudar, a impressão digital muda.
 
 Uma nova importação SUBSTITUI a anterior (premissa documentada).
 realizada_em tem fuso horário (timezone=True): o instante fica inequívoco.
+
+conteudo (ADR-0026): o texto dos 4 arquivos, exatamente como vieram. Quando o Gestor adiciona um
+colaborador ou um registro de ficha pela tela, o sistema trata de novo a base em uso a partir dele,
+mesmo que ela tenha sido enviada pela tela (e a pasta temporária já não exista).
+Vazio nas importações feitas antes da ADR-0026.
 """
 from datetime import date, datetime
 
@@ -29,3 +34,4 @@ class Importacao(Base):
     periodo_fim: Mapped[date] = mapped_column(Date)
     periodo_informado: Mapped[bool] = mapped_column(server_default=false())  # False = inferido
     avisos: Mapped[list] = mapped_column(JSON, default=list)
+    conteudo: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # {"producao.csv": "texto", ...}

@@ -104,3 +104,18 @@ esperado, calculado pela simulação sem usar o sistema. O teste
 
 Para usar a base de teste: `python -m database.seeds.importar --pasta database/dados/base-de-teste`,
 ou "Usar esta base" na tela Bases.
+
+### Bases alteradas e arquivos fora do formato
+
+Na entrega, o sistema também foi testado com bases montadas a partir da fornecida
+([ADR-0025](adr/0025-execucao-pela-comissao.md), `tests/integracao/test_bases_alteradas.py`):
+- com **outros códigos** de pessoas e de fichas, outros nomes e as datas 9 semanas depois, o
+  resultado é **exatamente** o da base fornecida (nenhum valor da base está no código); o mesmo
+  vale para as linhas fora de ordem e as colunas em outra ordem;
+- uma base com **linhas problemáticas a mais** (datas e horas impossíveis, códigos desconhecidos,
+  linha vazia, valores a mais que o cabeçalho, HTML) é tratada pelas mesmas regras, com avisos em
+  português, e as telas abrem para os dois perfis;
+- uma linha com **valores a mais** que o cabeçalho continua valendo: os valores a mais são
+  desconsiderados, com aviso;
+- um **arquivo fora do formato** (que não está em UTF-8, separado por vírgula ou sem uma coluna) é
+  recusado com uma mensagem que diz o arquivo e o formato esperado, e a base em uso não muda.

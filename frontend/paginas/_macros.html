@@ -340,3 +340,21 @@
   {% endif %}
 </section>
 {% endmacro %}
+
+
+{# --- Registros adicionados pela tela (ADR-0026) ----------------------------------------- #}
+
+{# O botão "Adicionar ..." das telas Fichas e Operadores: só para quem pode trocar a base (o Gestor).
+   Com a planilha online em uso, fica desligado: os dados entram pela própria planilha. #}
+{% macro botao_adicionar(texto, destino) %}
+  {% if pode('importar') %}
+    <p class="acoes-da-pagina">
+      {% if planilha_em_uso %}
+        <button type="button" disabled aria-describedby="dica-adicionar">{{ icone('mais') }}{{ texto }}</button>
+        <span class="dica" id="dica-adicionar">A base em uso é a planilha online: adicione os dados na planilha.</span>
+      {% else %}
+        <a class="botao" href="{{ url_for(destino) }}">{{ icone('mais') }}{{ texto }}</a>
+      {% endif %}
+    </p>
+  {% endif %}
+{% endmacro %}

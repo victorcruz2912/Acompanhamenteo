@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Adicionar colaborador{% endblock %}
+{% block conteudo %}
+  {# Adicionar colaborador (ADR-0026): uma linha a mais de colaboradores.csv, com a mesma validação
+     da leitura do arquivo. Só o Gestor. #}
+  {% set v = valores %}
+  <p class="voltar"><a href="{{ url_for('acompanhamento.operadores') }}">{{ icone('voltar') }}Operadores</a></p>
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Adicionar colaborador</h1>
+      <p class="subtitulo">Uma pessoa a mais no cadastro da equipe. Depois, ela aparece nas listas de buscador e de responsável.</p>
+    </div>
+  </div>
+
+  {{ m.erros(None, sem_base) }}
+  {% if bloqueado %}<p class="aviso" role="alert">{{ icone('info') }}<span>{{ bloqueado }}</span></p>{% endif %}
+  {% for e in erros %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ e }}</span></p>{% endfor %}
+
+  {% if sucesso %}
+    <section class="cartao resultado" aria-labelledby="titulo-sucesso">
+      <h2 id="titulo-sucesso" role="status">{{ icone('check') }} {{ sucesso.texto }}</h2>
+      <p class="botoes">
+        <a class="botao" href="{{ url_for('acompanhamento.operadores', pessoa=sucesso.entrada.id_colaborador) }}">{{ icone('operadores') }}Ver {{ sucesso.entrada.nome }}</a>
+        <a href="{{ url_for('acompanhamento.adicionar_ficha') }}">Adicionar um registro de ficha</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if opcoes and not bloqueado %}
+    {% set o = opcoes %}
+    <form method="post" action="{{ url_for('acompanhamento.adicionar_colaborador') }}" class="filtros cadastro" aria-label="Adicionar um colaborador">
+      <fieldset>
+        <legend>Quem é</legend>
+        <div class="campos">
+          <p><label for="id_colaborador">Código</label>
+             <input type="text" id="id_colaborador" name="id_colaborador" required maxlength="20" autocomplete="off" value="{{ v.get('id_colaborador', '') }}" placeholder="{{ o.exemplo_de_codigo }}" aria-describedby="dica-codigo">
+             <span class="dica" id="dica-codigo">Único, no mesmo formato dos outros (ex.: {{ o.exemplo_de_codigo }}).</span></p>
+          <p><label for="nome">Nome</label>
+             <input type="text" id="nome" name="nome" required maxlength="100" autocomplete="off" value="{{ v.get('nome', '') }}"></p>
+          <p><label for="funcao">Função</label>
+             <input type="text" id="funcao" name="funcao" list="lista-funcoes" required maxlength="60" autocomplete="off" value="{{ v.get('funcao', '') }}" placeholder="{{ o.funcoes[0] if o.funcoes else '' }}"></p>
+          <datalist id="lista-funcoes">{% for f in o.funcoes %}<option value="{{ f }}">{% endfor %}</datalist>
+          <p><label for="equipe">Equipe</label>
+             <input type="text" id="equipe" name="equipe" list="lista-equipes" required maxlength="60" autocomplete="off" value="{{ v.get('equipe', '') }}" placeholder="{{ o.equipes[0] if o.equipes else '' }}"></p>
+          <datalist id="lista-equipes">{% for e in o.equipes %}<option value="{{ e }}">{% endfor %}</datalist>
+          <p><label for="data_inicio">Início na equipe</label>
+             <input type="date" id="data_inicio" name="data_inicio" required value="{{ v.get('data_inicio', '') }}"></p>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Expediente</legend>
+        <div class="campos">
+          <p><label for="horario_inicio">Entrada</label>
+             <input type="time" id="horario_inicio" name="horario_inicio" required value="{{ v.get('horario_inicio', '') }}"></p>
+          <p><label for="horario_fim">Saída</label>
+             <input type="time" id="horario_fim" name="horario_fim" required value="{{ v.get('horario_fim', '') }}"></p>
+          <p><label for="inicio_almoco">Início do almoço</label>
+             <input type="time" id="inicio_almoco" name="inicio_almoco" required value="{{ v.get('inicio_almoco', '') }}"></p>
+          <p><label for="jornada_diaria_h">Jornada diária (horas)</label>
+             <input type="number" id="jornada_diaria_h" name="jornada_diaria_h" required min="1" max="24" step="1" value="{{ v.get('jornada_diaria_h', '') }}"></p>
+          <p><label for="folga_semanal">Folga semanal</label>
+             <select id="folga_semanal" name="folga_semanal" required>{% for f in o.folgas %}<option value="{{ f }}"{% if v.get('folga_semanal') == f %} selected{% endif %}>{{ f }}</option>{% endfor %}</select></p>
+        </div>
+      </fieldset>
+      <p class="dica largo">O colaborador entra como uma linha a mais do cadastro (colaboradores.csv), com a mesma validação da planilha:
+        o almoço precisa estar dentro do expediente, e a jornada fica entre 1 e 24 horas.</p>
+      <p class="botoes"><button type="submit">{{ icone('mais') }}Adicionar colaborador</button></p>
+    </form>
+  {% endif %}
+
+  {% if adicionados %}
+    <section class="cartao adicionados" aria-labelledby="titulo-adicionados">
+      <h2 id="titulo-adicionados">Colaboradores adicionados nesta base ({{ adicionados | length }})</h2>
+      <p class="dica">Ficam guardados com a base: se outra base for usada, eles voltam quando esta for usada de novo.</p>
+      <div class="rolagem-numeros">
+        <table>
+          <thead><tr><th scope="col">Código</th><th scope="col">Nome</th><th scope="col">Função</th><th scope="col">Equipe</th><th scope="col">Adicionado por</th><th scope="col">Em</th></tr></thead>
+          <tbody>
+            {% for r in adicionados %}
+              <tr>
+                <th scope="row">{{ r.valores.get('id_colaborador') }}</th>
+                <td>{{ r.valores.get('nome') }}</td>
+                <td>{{ r.valores.get('funcao') }}</td>
+                <td>{{ r.valores.get('equipe') }}</td>
+                <td>{{ r.adicionado_por }}</td>
+                <td>{% if r.adicionado_em %}{{ r.adicionado_em.strftime('%d/%m/%Y %H:%M') }}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

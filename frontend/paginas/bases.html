@@ -14,6 +14,9 @@
   </div>
 
   {{ m.erros(erro, None) }}
+  {% if sincronizacao and sincronizacao.situacao != 'atualizada' %}
+    <p class="{{ 'erro' if sincronizacao.situacao == 'erro' else 'aviso' }}" role="status">{{ icone('alerta' if sincronizacao.situacao == 'erro' else 'info') }}<span>{{ sincronizacao.mensagem }}</span></p>
+  {% endif %}
 
   {% if resultado %}
     <section class="cartao resultado" aria-labelledby="titulo-resultado">
@@ -44,14 +47,15 @@
     <p class="rotulo-em-uso">{{ icone('bases') }}Base em uso</p>
     {% if b.em_uso %}
       {% set u = b.em_uso %}
-      <h2 id="titulo-em-uso">{{ u.nome }}</h2>
-      <p class="subtitulo-cartao">Todas as telas e relatórios usam esta base.</p>
+      {% set da_planilha = planilha and planilha.em_uso %}
+      <h2 id="titulo-em-uso">{{ 'Planilha online (Google Planilhas)' if da_planilha else u.nome }}</h2>
+      <p class="subtitulo-cartao">Todas as telas e relatórios usam esta base.{% if da_planilha %} Com uma tela aberta, o sistema confere a planilha a cada {{ segundos_entre_verificacoes }} segundos e atualiza sozinho.{% endif %}</p>
       <dl class="resumo">
         <div><dt>Período</dt><dd>{{ u.periodo.inicio | br('data') }} a {{ u.periodo.fim | br('data') }}</dd></div>
         <div><dt>Importada em</dt><dd>{% if u.importada_em %}{{ u.importada_em.strftime('%d/%m/%Y às %H:%M') }}{% else %}não informado{% endif %}</dd></div>
         <div><dt>De onde veio</dt><dd>{{ u.origem }}</dd></div>
       </dl>
-      {% for aviso in b.avisos %}<p class="aviso" role="note">{{ icone('info') }}<span>{{ aviso }}</span></p>{% endfor %}
+      {% if not da_planilha %}{% for aviso in b.avisos %}<p class="aviso" role="note">{{ icone('info') }}<span>{{ aviso }}</span></p>{% endfor %}{% endif %}
       <p class="mais"><a href="{{ url_for('acompanhamento.qualidade') }}">Ver a qualidade dos dados desta base {{ icone('abrir') }}</a></p>
     {% else %}
       <h2 id="titulo-em-uso">Nenhuma base em uso</h2>
@@ -60,7 +64,9 @@
   </section>
 
   <section class="lista-de-bases" aria-labelledby="titulo-bases">
-    <h2 id="titulo-bases">{{ b.quantidade }} {{ 'base' if b.quantidade == 1 else 'bases' }} no sistema</h2>
+    {% set total = b.quantidade + (1 if planilha else 0) %}
+    <h2 id="titulo-bases">{{ total }} {{ 'base' if total == 1 else 'bases' }} no sistema</h2>
+    <p class="subtitulo-cartao">{{ b.quantidade }} em {{ 'pasta' if b.quantidade == 1 else 'pastas' }} e {{ '1 planilha online' if planilha else 'nenhuma planilha online' }}.</p>
     <p class="explicacao">A base padrão do sistema é a pasta <code>{{ b.pasta_padrao }}</code> (parâmetro
       <code>PASTA_DAS_BASES</code>): é a que o comando <code>python -m database.seeds.importar</code> carrega.
       Cada subpasta dela com os 4 arquivos é outra base. Usar uma base trata os dados e <strong>substitui a base em
@@ -93,8 +99,65 @@
           {% endif %}
         </li>
       {% endfor %}
+      {% if planilha %}
+        {% set p = planilha %}
+        <li class="cartao base planilha-online{% if p.em_uso %} atual{% endif %}">
+          <div class="topo-da-base">
+            <h3>Planilha online</h3>
+            <p class="selos-da-base">
+              {% if p.em_uso %}<span class="selo validos">{{ icone('check') }}Em uso</span>{% endif %}
+              <span class="chip">Google Planilhas</span>
+            </p>
+          </div>
+          <p class="descricao-da-base">{% if p.em_uso %}Acompanhada: o que for digitado na planilha aparece nas telas.{% else %}Conectada, mas não está em uso: "Usar esta base" lê a planilha de novo.{% endif %}</p>
+          <dl class="resumo">
+            <div><dt>Planilha</dt><dd>{{ p.identificador }}</dd></div>
+            <div><dt>Conectada por</dt><dd>{{ p.conectada_por }}, em {{ p.conectada_em.strftime('%d/%m/%Y às %H:%M') }}</dd></div>
+            <div><dt>Última conferência</dt><dd>{% if p.verificada_em %}{{ p.verificada_em.strftime('%d/%m/%Y às %H:%M:%S') }}{% else %}—{% endif %}</dd></div>
+            <div><dt>Última mudança lida</dt><dd>{% if p.atualizada_em %}{{ p.atualizada_em.strftime('%d/%m/%Y às %H:%M:%S') }}{% else %}—{% endif %}</dd></div>
+          </dl>
+          {% if p.erro %}<p class="erro">{{ icone('alerta') }}<span>{{ p.erro }}</span></p>{% endif %}
+          <div class="botoes">
+            <form method="post" action="{{ url_for('acompanhamento.sincronizar_planilha') }}">
+              <button type="submit">{{ icone('sincronizar') }}{{ 'Sincronizar agora' if p.em_uso else 'Usar esta base' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('acompanhamento.desconectar_planilha') }}">
+              <button type="submit" class="botao secundario">Desconectar</button>
+            </form>
+          </div>
+        </li>
+      {% endif %}
     </ul>
   </section>
+
+  {% if not planilha %}
+    <section aria-labelledby="titulo-planilha">
+      <h2 id="titulo-planilha">Adicionar uma base online</h2>
+      <p class="explicacao">Uma planilha do <strong>Google Planilhas</strong> no padrão da base. Conectada, ela passa a ser a
+        base em uso e o sistema a acompanha: com uma tela aberta, ele confere a planilha a cada {{ segundos_entre_verificacoes }}
+        segundos e, se ela mudou, trata os dados de novo, com as mesmas regras. Não é preciso enviar arquivos.</p>
+      <form method="post" action="{{ url_for('acompanhamento.conectar_planilha') }}" class="filtros conectar-planilha" aria-label="Conectar uma planilha online">
+        <fieldset>
+          <legend>Como preparar a planilha</legend>
+          <ol>
+            <li>Quatro abas, com os nomes {% for aba in abas_da_planilha %}<code>{{ aba }}</code>{{ ', ' if not loop.last }}{% endfor %}.</li>
+            <li>Em cada aba, o cabeçalho na linha 1, com as mesmas colunas dos CSVs. Dá para começar importando os CSVs da base (Arquivo &gt; Importar).</li>
+            <li>Compartilhar &gt; Acesso geral: "Qualquer pessoa com o link" (Leitor) &gt; Copiar link.</li>
+          </ol>
+        </fieldset>
+        <fieldset>
+          <legend>Link da planilha</legend>
+          <div class="campos">
+            <p><label for="link">Link de compartilhamento</label>
+               <input type="url" id="link" name="link" required maxlength="300" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/..."></p>
+          </div>
+          <p class="dica">Quem tem o link consegue ler a planilha: compartilhe-o só com quem precisa. O sistema guarda só o
+            identificador da planilha e não o mostra inteiro na tela.</p>
+        </fieldset>
+        <p class="botoes"><button type="submit">{{ icone('sincronizar') }}Conectar e usar esta base</button></p>
+      </form>
+    </section>
+  {% endif %}
 
   <section aria-labelledby="titulo-enviar">
     <h2 id="titulo-enviar">Enviar outra base</h2>

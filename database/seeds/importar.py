@@ -41,8 +41,9 @@ def main() -> int:
     try:
         with fabrica() as sessao, sessao.begin():  # commit no fim; rollback se der erro
             resultado = ImportacaoService(ImportacaoRepository(sessao)).importar(args.pasta, periodo)
-    except ErroDeImportacao as erro:
+    except (ErroDeImportacao, ValueError) as erro:  # ValueError: nenhuma data válida para o período
         print(f"ERRO: {erro}")
+        print("Nada foi gravado: a base anterior continua no banco.")
         return 1
 
     p = resultado.periodo

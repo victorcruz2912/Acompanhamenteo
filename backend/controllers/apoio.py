@@ -10,6 +10,8 @@ apoio.py: o que os controllers das telas usam em comum (ADR-0019 e ADR-0020).
   mensagem de erro já pronta para a tela;
 - pasta_das_bases(): onde ficam as bases (ADR-0024). Vem de app.config (CHAVE_PASTA_DAS_BASES),
   para os testes usarem uma pasta deles; na aplicação, é o parâmetro PASTA_DAS_BASES.
+- planilha(): o repositório da planilha online (ADR-0026), trocável nos testes como os outros;
+  planilha_em_uso(): se a base em uso veio da planilha online (uma consulta por requisição).
 """
 from pathlib import Path
 
@@ -22,6 +24,7 @@ from backend.services import acesso
 from backend.services.indicadores_service import IndicadoresService
 
 CHAVE_REPOSITORIO_DE_INDICADORES = "repositorio_de_indicadores"
+CHAVE_REPOSITORIO_DA_PLANILHA = "repositorio_da_planilha"
 CHAVE_PASTA_DAS_BASES = "PASTA_DAS_BASES"
 RAIZ_DO_PROJETO = P.PASTA_DAS_BASES.parents[1]   # os caminhos aparecem na tela a partir daqui
 HTTP_PEDIDO_INVALIDO = 400
@@ -35,6 +38,16 @@ def indicadores() -> IndicadoresService:
     if "indicadores" not in g:
         g.indicadores = IndicadoresService(current_app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES](obter_sessao()))
     return g.indicadores
+
+
+def planilha():
+    return current_app.extensions[CHAVE_REPOSITORIO_DA_PLANILHA](obter_sessao())
+
+
+def planilha_em_uso() -> bool:
+    if "planilha_em_uso" not in g:
+        g.planilha_em_uso = planilha().em_uso()
+    return g.planilha_em_uso
 
 
 def pode(permissao: str) -> bool:

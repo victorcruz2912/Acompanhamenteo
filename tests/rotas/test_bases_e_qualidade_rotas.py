@@ -41,6 +41,8 @@ def app(app, base_fornecida, pasta_das_bases):
     app.extensions[CHAVE_REPOSITORIO_DE_IMPORTACAO] = ImportacaoFalsa
     app.config[CHAVE_PASTA_DAS_BASES] = pasta_das_bases
     ImportacaoFalsa.recebidas = []
+    ImportacaoFalsa.registros = []
+    ImportacaoFalsa.guardada = None
     return app
 
 

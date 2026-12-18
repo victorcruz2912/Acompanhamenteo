@@ -30,6 +30,9 @@ from backend.services.acesso import AcessoService
 CHAVE_USUARIO = "id_usuario"
 CHAVE_ULTIMO_ACESSO = "ultimo_acesso"
 ROTAS_PUBLICAS = {"acesso.entrar", "saude.verificar", "static"}
+# Chamadas automáticas da própria tela, sem ninguém clicar (ADR-0026: a conferência da planilha
+# online). Não contam como atividade: uma tela esquecida aberta expira do mesmo jeito.
+ROTAS_SEM_ATIVIDADE = {"acompanhamento.verificar_planilha"}
 HTTP_PROIBIDO = 403
 
 # Content-Security-Policy: o navegador só carrega scripts, estilos e imagens do próprio
@@ -81,7 +84,7 @@ def carregar_usuario():
             g.usuario = AcessoService(UsuarioRepository(obter_sessao())).conta(id_usuario)
             if g.usuario is None:
                 session.clear()
-            else:
+            elif request.endpoint not in ROTAS_SEM_ATIVIDADE:
                 session[CHAVE_ULTIMO_ACESSO] = agora().timestamp()
 
     if g.usuario is None and request.endpoint is not None and request.endpoint not in ROTAS_PUBLICAS:
