@@ -170,7 +170,7 @@
 
 {% macro erros(erro, sem_base) %}
   {% if erro %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></p>{% endif %}
-  {% if sem_base %}<p class="erro" role="alert">{{ icone('alerta') }}<span>Ainda não há dados para mostrar. {{ sem_base }}{% if pode('importar') %} Ou use a tela <a href="{{ url_for('acompanhamento.importar') }}">Importar dados</a>.{% endif %}</span></p>{% endif %}
+  {% if sem_base %}<p class="erro" role="alert">{{ icone('alerta') }}<span>Ainda não há dados para mostrar. {{ sem_base }}{% if pode('importar') %} Ou escolha uma base na tela <a href="{{ url_for('acompanhamento.bases') }}">Bases</a>.{% endif %}</span></p>{% endif %}
 {% endmacro %}
 
 

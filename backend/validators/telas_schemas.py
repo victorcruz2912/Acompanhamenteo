@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 ROTULOS = {
     "inicio": "Data inicial", "fim": "Data final", "pessoa": "Operador",
     "situacao": "Situação", "busca": "Número da ficha", "dia": "Dia",
+    "grupo": "O que foi feito", "regra": "Regra", "procura": "Ficha ou linha",
 }
 
 
@@ -41,6 +42,13 @@ class FichasEntrada(_Entrada):
     situacao: str | None = Field(default=None, max_length=20)
     busca: str | None = Field(default=None, max_length=30)
     dia: date | None = None
+
+
+class QualidadeEntrada(_Entrada):
+    """Qualidade dos dados (ADR-0024): a aba (o que foi feito), a regra e a ficha ou linha procurada."""
+    grupo: str | None = Field(default=None, max_length=20)
+    regra: str | None = Field(default=None, pattern=r"^RN-\d{3}$")
+    procura: str | None = Field(default=None, max_length=30)
 
 
 class ImportacaoEntrada(_Entrada):

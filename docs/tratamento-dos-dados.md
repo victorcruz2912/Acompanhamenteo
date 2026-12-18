@@ -7,7 +7,9 @@ As regras estão em [regras-de-negocio.md](regras-de-negocio.md); os motivos, na
 [0023](adr/0023-percurso-da-ficha-fila-e-alertas.md) (RN-025).
 
 Para reproduzir os números: `python -m database.seeds.importar`. Eles também são conferidos
-automaticamente pelo teste `tests/integracao/test_base_fornecida.py`.
+automaticamente pelo teste `tests/integracao/test_base_fornecida.py`. Na aplicação, a tela
+**Qualidade dos dados** ([ADR-0024](adr/0024-bases-e-qualidade-dos-dados-na-tela.md)) mostra cada
+registro tratado, com a linha da planilha, o valor que veio e o valor usado.
 
 ## Visão geral
 
@@ -15,7 +17,7 @@ automaticamente pelo teste `tests/integracao/test_base_fornecida.py`.
 |---|---|
 | Linhas em `producao.csv` | 695 |
 | Descartadas dos cálculos (cópias ou impossíveis) | 15 (2,2%) |
-| Válidas, mas sinalizadas para análise | 17 |
+| Válidas, mas sinalizadas para análise | 17: 16 linhas do arquivo e a RED inserida (a tela Qualidade dos dados mostra as duas contas separadas) |
 | Registros inseridos pelo tratamento (RED ausente) | 1 |
 | Fichas | 98: 80 encontradas, 6 não localizadas, 12 em aberto |
 | Tabelas de apoio | sem problemas (nenhum aviso) |
@@ -77,3 +79,28 @@ A primeira versão das regras ([ADR-0009](adr/0009-politica-de-tratamento-dos-da
 o registro inteiro quando um campo estava errado. Com ela, as fichas F00008 e F00097 seriam dadas
 como não encontradas, embora tenham sido comunicadas ao solicitante. A verificação de coerência
 passou a fazer parte da importação justamente para impedir esse tipo de erro.
+
+## A base de teste
+
+A base fornecida não tem todos os problemas que as regras tratam: não há nenhuma ocorrência da
+RN-016, da RN-024 nem da RN-025. A base de verificação da comissão tem "outras inconsistências".
+Para conferir o tratamento com uma segunda base, o gerador `database/seeds/gerar_base_de_teste.py`
+cria a pasta `database/dados/base-de-teste/`
+([ADR-0024](adr/0024-bases-e-qualidade-dos-dados-na-tela.md), D2):
+
+- **outros valores:** outra equipe (12 pessoas, com códigos e nomes fictícios), outro período (3
+  semanas de maio de 2026), outras folgas e férias, e um buscador que entra no meio do período;
+- **outras inconsistências:** 32 plantadas no arquivo de produção, em linhas conhecidas (pelo menos
+  uma de cada regra ativa e a ficha sem o PER depois da 5ª tentativa), e mais 4 nas tabelas de
+  apoio.
+
+O `LEIAME.md` da pasta lista cada inconsistência plantada, a regra que deve tratá-la e o resultado
+esperado, calculado pela simulação sem usar o sistema. O teste
+`tests/integracao/test_base_de_teste.py` confere esperado × obtido:
+- cada linha plantada recebe exatamente as ocorrências esperadas, e nenhuma outra linha tem
+  problema;
+- a situação de cada uma das 145 fichas é a mesma da simulação;
+- o período, os avisos das tabelas de apoio e a pergunta 7 também batem.
+
+Para usar a base de teste: `python -m database.seeds.importar --pasta database/dados/base-de-teste`,
+ou "Usar esta base" na tela Bases.

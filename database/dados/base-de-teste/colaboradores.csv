@@ -1,0 +1,13 @@
+﻿id_colaborador;nome;funcao;equipe;horario_inicio;horario_fim;inicio_almoco;jornada_diaria_h;folga_semanal;data_inicio
+C21;Aline Moraes;Buscador;Equipe 1;08:00;17:00;11:00;8;segunda;2019-01-01
+C22;Bernardo Lopes;Buscador;Equipe 1;08:00;17:00;11:30;8;quarta;2021-06-08
+C23;Cíntia Araújo;Buscador;Equipe 1;08:00;17:00;12:00;8;sexta;2022-11-15
+C24;Davi Teixeira;Buscador;Equipe 1;08:00;17:00;12:30;8;segunda;2023-04-22
+C25;Érica Matos;Buscador;Equipe 1;08:00;17:00;13:00;8;quarta;2024-09-02
+C26;Felipe Rocha;Buscador;Equipe 2;08:00;17:00;11:00;8;sexta;2025-02-09
+C27;Giovana Pires;Buscador;Equipe 2;08:00;17:00;11:30;8h;segunda;2020-07-16
+C28;Henrique Dias;Buscador;Equipe 2;08:00;17:00;12:00;8;quarta;2024-12-23
+C29;Isabela Cardoso;Buscador;Equipe 2;08:00;17:00;12:30;8;sexta;2026-05-13
+C30;Juliana Freitas;Líder de equipe;Equipe 1;08:00;17:00;13:00;8;nenhuma;2017-03-09
+C31;Leonardo Barros;Líder de equipe;Equipe 2;08:00;17:00;13:00;8;nenhuma;2018-03-09
+C32;Patrícia Gomes;Chefe do núcleo;Núcleo;08:00;17:00;12:00;8;nenhuma;2015-02-02

@@ -6,6 +6,7 @@ o dicionário, "sem valores fixos no código ou nas fórmulas". Os valores abaix
 são dados da base (nomes, fichas, datas): são definições do próprio dicionário de
 dados ou premissas documentadas. Se a regra mudar, muda-se aqui, e não no código.
 """
+from pathlib import Path
 
 # --- Códigos das etapas do fluxo (dicionário, seção 3) ---
 DIS = "DIS"  # Distribuição: chefe -> equipe
@@ -70,3 +71,8 @@ MINUTOS_DE_INATIVIDADE = 30    # depois disso, a sessão expira e é preciso ent
 
 # Importação pela tela (ADR-0020). A base fornecida tem menos de 100 KB.
 TAMANHO_MAXIMO_DO_ENVIO_MB = 5  # os 4 arquivos juntos; acima disso, o envio é recusado
+
+# Bases (ADR-0024). Esta pasta é a base padrão do sistema: é a que o comando
+# `python -m database.seeds.importar` carrega quando não recebe --pasta. Cada subpasta dela
+# com os 4 CSVs é outra base, que o Gestor pode escolher na tela Bases.
+PASTA_DAS_BASES = Path(__file__).resolve().parents[2] / "database" / "dados"

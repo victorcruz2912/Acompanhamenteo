@@ -85,8 +85,9 @@
       <li><a href="{{ url_for('acompanhamento.produtividade') }}"{% if atual == 'acompanhamento.produtividade' %} aria-current="page"{% endif %}>{{ icone('produtividade') }}<span>Acompanhar produtividade</span></a></li>
       <li><a href="{{ url_for('acompanhamento.operadores') }}"{% if atual == 'acompanhamento.operadores' %} aria-current="page"{% endif %}>{{ icone('operadores') }}<span>Operadores</span></a></li>
       <li><a href="{{ url_for('acompanhamento.fichas') }}"{% if atual == 'acompanhamento.fichas' %} aria-current="page"{% endif %}>{{ icone('fichas') }}<span>Fichas</span></a></li>
-      {% if pode('importar') %}<li><a href="{{ url_for('acompanhamento.importar') }}"{% if atual == 'acompanhamento.importar' %} aria-current="page"{% endif %}>{{ icone('importar') }}<span>Importar dados</span></a></li>{% endif %}
+      <li><a href="{{ url_for('acompanhamento.qualidade') }}"{% if atual == 'acompanhamento.qualidade' %} aria-current="page"{% endif %}>{{ icone('qualidade') }}<span>Qualidade dos dados</span></a></li>
       <li><a href="{{ url_for('relatorios.gerar') }}"{% if atual == 'relatorios.gerar' %} aria-current="page"{% endif %}>{{ icone('relatorio') }}<span>Relatório</span></a></li>
+      {% if pode('importar') %}<li><a href="{{ url_for('acompanhamento.bases') }}"{% if atual in ('acompanhamento.bases', 'acompanhamento.usar_base', 'acompanhamento.importar') %} aria-current="page"{% endif %}>{{ icone('bases') }}<span>Bases</span></a></li>{% endif %}
     </ul>
   </nav>
   {% endif %}

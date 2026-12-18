@@ -1,6 +1,8 @@
 """
-Testes das ROTAS das cinco telas (ADR-0021): Acompanhar produtividade, Operadores, Fichas,
-Importar dados e o menu que leva ao Relatório. Também: permissões, filtros e acessibilidade.
+Testes das ROTAS das telas (ADR-0021 e ADR-0024): Acompanhar produtividade, Operadores, Fichas,
+Qualidade dos dados, Bases (o envio dos arquivos) e o menu que leva ao Relatório. Também:
+permissões, filtros e acessibilidade. As telas Bases e Qualidade dos dados têm testes próprios em
+test_bases_e_qualidade_rotas.py.
 
 A base vem dos CSVs fornecidos, no lugar do banco (RepositorioFixo, em conftest.py). A
 importação usa um repositório falso, que só guarda o que receberia: assim o banco de teste
@@ -15,7 +17,7 @@ from backend.controllers.apoio import CHAVE_REPOSITORIO_DE_INDICADORES
 from backend.controllers.importacao_controller import ARQUIVOS, CHAVE_REPOSITORIO_DE_IMPORTACAO
 from tests.rotas.conftest import CONSULTA, GESTOR, PASTA_DA_BASE, RepositorioFixo
 
-TELAS = ["/produtividade", "/operadores", "/fichas", "/importar"]
+TELAS = ["/produtividade", "/operadores", "/fichas", "/qualidade", "/bases"]
 
 
 class ImportacaoFalsa:
@@ -58,19 +60,29 @@ def test_pagina_inicial_e_acompanhar_produtividade(gestor):
     assert resposta.status_code == 302 and resposta.headers["Location"] == "/produtividade"
 
 
-def test_menu_tem_as_cinco_telas_na_ordem_e_marca_a_atual(gestor):
+def test_menu_tem_as_seis_telas_na_ordem_e_marca_a_atual(gestor):
     html = _html(gestor.get("/fichas"))
     assert _menu(html) == [("/produtividade", "Acompanhar produtividade"), ("/operadores", "Operadores"),
-                           ("/fichas", "Fichas"), ("/importar", "Importar dados"), ("/relatorios/", "Relatório")]
+                           ("/fichas", "Fichas"), ("/qualidade", "Qualidade dos dados"), ("/relatorios/", "Relatório"),
+                           ("/bases", "Bases")]
     menu = html.split('<nav class="menu" aria-label="Telas">')[1].split("</nav>")[0]
     assert 'href="/fichas" aria-current="page"' in menu and menu.count('aria-current="page"') == 1
 
 
-def test_consulta_ve_quatro_telas_e_nao_abre_a_importacao(consulta):
+def test_consulta_ve_cinco_telas_e_nao_abre_a_tela_bases(consulta):
     menu = _menu(_html(consulta.get("/produtividade")))
-    assert [texto for _, texto in menu] == ["Acompanhar produtividade", "Operadores", "Fichas", "Relatório"]
+    assert [texto for _, texto in menu] == ["Acompanhar produtividade", "Operadores", "Fichas", "Qualidade dos dados",
+                                            "Relatório"]
+    assert consulta.get("/bases").status_code == 403
+    assert consulta.post("/bases/usar", data={"base": "."}).status_code == 403
     assert consulta.get("/importar").status_code == 403
     assert consulta.post("/importar").status_code == 403
+    assert ImportacaoFalsa.recebidas == []
+
+
+def test_endereco_antigo_da_importacao_leva_a_tela_bases(gestor):
+    resposta = gestor.get("/importar")
+    assert resposta.status_code == 302 and resposta.headers["Location"] == "/bases"
 
 
 @pytest.mark.parametrize("url", TELAS)
@@ -153,7 +165,8 @@ def test_sino_do_gestor_avisa_quem_esta_abaixo_do_padrao_dos_colegas(gestor):
     assert 'href="/relatorios/?gerar=1&amp;secao=atencao#resultado"' in sino
 
 
-@pytest.mark.parametrize("url", ["/operadores", "/operadores?pessoa=C03", "/fichas", "/importar", "/relatorios/"])
+@pytest.mark.parametrize("url", ["/operadores", "/operadores?pessoa=C03", "/fichas", "/qualidade", "/bases",
+                                 "/relatorios/"])
 def test_sino_aparece_em_todas_as_telas_do_gestor(gestor, url):
     sino = _sino(_html(gestor.get(url)))
     assert sino is not None and "Ana Ribeiro" in sino and "Hugo Campos" in sino
@@ -439,7 +452,7 @@ def _arquivos(**trocar):
 
 
 def test_formulario_de_importacao(gestor):
-    html = _html(gestor.get("/importar"))
+    html = _html(gestor.get("/bases"))
     assert 'enctype="multipart/form-data"' in html
     for campo in ARQUIVOS:
         assert f'<input type="file" id="{campo}" name="{campo}"' in html
@@ -451,7 +464,7 @@ def test_importa_a_base_e_mostra_o_resumo_do_tratamento(gestor):
 
     assert resposta.status_code == 200
     html = _html(resposta)
-    assert "Importação 7 concluída" in html
+    assert 'A base enviada agora está em uso <small>(importação 7)</small>' in html
     assert "02/03/2026 a 15/03/2026 (inferido dos dados)" in html
     assert "Fichas: não localizada" in html
     assert len(ImportacaoFalsa.recebidas) == 1
@@ -496,7 +509,8 @@ def test_envio_grande_demais_e_recusado(app, gestor):
 
 @pytest.mark.parametrize("url", ["/produtividade", "/produtividade?inicio=2026-03-13&fim=2026-03-13",
                                  "/operadores", "/operadores?pessoa=C03", "/operadores?pessoa=C11",
-                                 "/fichas", "/fichas?dia=2026-03-13", "/importar", "/relatorios/"])
+                                 "/fichas", "/fichas?dia=2026-03-13", "/qualidade", "/qualidade?grupo=validos",
+                                 "/bases", "/relatorios/"])
 def test_telas_sem_script_nem_estilo_dentro_do_html(gestor, url):
     html = _html(gestor.get(url))
     assert 'style="' not in html and "<style" not in html
@@ -512,17 +526,21 @@ def test_graficos_tem_texto_e_tabela_com_os_numeros(gestor):
     assert "data-dica=" in html                        # a dica de cada coluna, ao passar o mouse
 
 
-def test_sem_base_importada_o_gestor_e_levado_a_importacao(app, cliente, entrar):
+LINK_PARA_BASES = 'Ou escolha uma base na tela <a href="/bases">Bases</a>.'
+
+
+def test_sem_base_importada_o_gestor_e_levado_a_tela_bases(app, cliente, entrar):
     app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = lambda sessao: RepositorioFixo(None)
     entrar(cliente, GESTOR)
-    for url in ("/produtividade", "/operadores", "/fichas"):
+    for url in ("/produtividade", "/operadores", "/fichas", "/qualidade"):
         html = _html(cliente.get(url))
-        assert "Ainda não há dados para mostrar" in html and 'href="/importar"' in html
+        assert "Ainda não há dados para mostrar" in html and LINK_PARA_BASES in html
         assert _sino(html) is None                          # sem base, não há com quem comparar
 
 
 def test_sem_base_importada_o_consulta_e_avisado_sem_link_para_importar(app, cliente, entrar):
     app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = lambda sessao: RepositorioFixo(None)
     entrar(cliente, CONSULTA)
-    html = _html(cliente.get("/produtividade"))
-    assert "Ainda não há dados para mostrar" in html and 'href="/importar"' not in html
+    for url in ("/produtividade", "/qualidade"):
+        html = _html(cliente.get(url))
+        assert "Ainda não há dados para mostrar" in html and 'href="/bases"' not in html

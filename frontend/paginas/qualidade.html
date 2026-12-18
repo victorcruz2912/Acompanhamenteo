@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Qualidade dos dados{% endblock %}
+{% block conteudo %}
+  {# Qualidade dos dados (ADR-0024): o que o tratamento fez com a planilha da base em uso. Nada é
+     recalculado: são as ocorrências gravadas na importação (ADR-0011), com o valor que veio e o usado. #}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Qualidade dos dados</h1>
+      <p class="subtitulo">{% if tela %}<strong>{{ tela.base }}</strong> · {{ tela.referencia }}{% else %}O que veio com problema na planilha e o que o sistema fez com cada caso.{% endif %}</p>
+    </div>
+    {% if tela and pode('exportar') %}
+      <a class="botao secundario" href="{{ url_for('acompanhamento.qualidade_csv') }}">{{ icone('baixar') }}Baixar todos os registros (CSV)</a>
+    {% endif %}
+  </div>
+
+  {{ m.erros(erro, sem_base) }}
+
+  {% if tela %}
+    <p class="explicacao">Nada é apagado: cada linha da planilha que precisou de tratamento aparece abaixo, com o valor
+      que veio e o valor usado nos cálculos. Cada linha conta uma vez no resumo: descartada; senão, sinalizada;
+      senão, corrigida.</p>
+    <section aria-labelledby="titulo-resumo-qualidade">
+      <h2 id="titulo-resumo-qualidade" class="visualmente-oculto">Resumo</h2>
+      {{ m.destaques(tela.resumo) }}
+    </section>
+
+    <section class="cartao regras-aplicadas" aria-labelledby="titulo-regras">
+      <h2 id="titulo-regras">O que foi feito, regra por regra</h2>
+      <p class="subtitulo-cartao">As regras estão descritas em docs/regras-de-negocio.md. Uma linha pode ter mais de uma regra.</p>
+      {% if tela.regras %}
+        <table class="tabela-fichas tabela-regras">
+          <caption class="visualmente-oculto">Regras aplicadas: o que veio na planilha, o que o sistema fez e quantos registros</caption>
+          <thead><tr><th scope="col">Regra</th><th scope="col">O que veio na planilha</th><th scope="col">O que o sistema fez</th><th scope="col" class="num">Registros</th><th scope="col"><span class="visualmente-oculto">Ver os registros</span></th></tr></thead>
+          <tbody>
+            {% for r in tela.regras %}
+              <tr{% if r.atual %} class="linha-atual"{% endif %}>
+                <th scope="row">{{ r.regra }}</th>
+                <td data-rotulo="Na planilha">{{ r.problema }}</td>
+                <td data-rotulo="O sistema">{{ r.tratamento }}</td>
+                <td class="num" data-rotulo="Registros">{{ r.registros }}</td>
+                <td><a href="{{ url_for('acompanhamento.qualidade', regra=r.regra, grupo=r.grupo_do_link, _anchor='registros') }}">Ver<span class="visualmente-oculto"> os registros da {{ r.regra }}</span></a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="sucesso">{{ icone('check') }}<span>Nenhum tratamento: a planilha veio sem problemas.</span></p>
+      {% endif %}
+    </section>
+
+    <section id="registros" class="registros-tratados" aria-labelledby="titulo-registros">
+      <div class="cabecalho-da-pagina">
+        <div>
+          <h2 id="titulo-registros">Registros tratados</h2>
+          <p class="subtitulo">{{ tela.contagem }}</p>
+        </div>
+        <form class="pesquisa" method="get" action="{{ url_for('acompanhamento.qualidade', _anchor='registros') }}" role="search" aria-label="Filtrar os registros">
+          {% if args.get('grupo') %}<input type="hidden" name="grupo" value="{{ args.get('grupo') }}">{% endif %}
+          <label for="regra" class="visualmente-oculto">Regra</label>
+          <select id="regra" name="regra">
+            <option value="">Todas as regras</option>
+            {% for o in tela.opcoes_de_regra %}<option value="{{ o.valor }}"{% if o.atual %} selected{% endif %}>{{ o.texto }}</option>{% endfor %}
+          </select>
+          <label for="procura" class="visualmente-oculto">Ficha ou linha da planilha</label>
+          <span class="campo-pesquisa">{{ icone('lupa') }}<input type="search" id="procura" name="procura" value="{{ args.get('procura', '') }}" placeholder="Ficha ou linha" maxlength="30" autocomplete="off"></span>
+          <button type="submit">Filtrar</button>
+        </form>
+      </div>
+
+      <nav class="abas" aria-label="O que foi feito com o registro">
+        <ul>
+          {% for aba in tela.abas %}
+            <li><a href="{{ url_for('acompanhamento.qualidade', grupo=aba.filtro, regra=args.get('regra'), procura=args.get('procura'), _anchor='registros') }}"{% if aba.atual %} aria-current="page"{% endif %}>{{ aba.rotulo }} <span class="contagem">{{ aba.quantidade }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+
+      <div class="cartao lista">
+        {% if tela.registros %}
+          <table class="tabela-fichas tabela-qualidade">
+            <caption class="visualmente-oculto">Registros tratados: linha da planilha, data, ficha, etapa, regra, o que foi feito, o valor que veio e o usado, e o motivo</caption>
+            <thead>
+              <tr><th scope="col">Linha</th><th scope="col">Data</th><th scope="col">Ficha</th><th scope="col">Etapa</th><th scope="col">Regra</th><th scope="col">O que foi feito</th><th scope="col">Na planilha → usado</th><th scope="col">Motivo</th></tr>
+            </thead>
+            <tbody>
+              {% for r in tela.registros %}
+                <tr>
+                  <th scope="row"{% if r.linha %} data-rotulo="Linha"{% endif %}>{% if r.linha %}{{ r.linha }}{% else %}inserido{% endif %}</th>
+                  <td data-rotulo="Data">{{ r.data }}</td>
+                  <td data-rotulo="Ficha"><span class="numero-ficha">{{ r.ficha }}</span></td>
+                  <td data-rotulo="Etapa">{{ r.etapa }}</td>
+                  <td data-rotulo="Regra" class="celula-regra">{{ r.regra }}</td>
+                  <td class="celula-situacao"><span class="selo {{ r.grupo }}">{{ r.acao }}</span></td>
+                  <td data-rotulo="Na planilha → usado" class="celula-valores">{% if r.campo %}<span class="campo-tratado">{{ r.campo }}</span> <code>{{ r.na_planilha if r.na_planilha else '(vazio)' }}</code> → <code>{{ r.usado }}</code>{% elif r.usado %}{{ r.usado }}{% else %}<span class="vazio" aria-hidden="true">—</span><span class="visualmente-oculto">sem campo alterado</span>{% endif %}</td>
+                  <td data-rotulo="Motivo" class="motivo">{{ r.motivo }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="sem-resultado">{{ tela.sem_registros }}</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cartao" aria-labelledby="titulo-avisos">
+      <h2 id="titulo-avisos">Avisos das tabelas de apoio</h2>
+      <p class="subtitulo-cartao">Cadastro de colaboradores, tipos de atividade e ausências: um campo inválido fica vazio e a linha continua valendo; sem o identificador, a linha é ignorada.</p>
+      {% if tela.avisos %}
+        <ul class="avisos-de-apoio">{% for a in tela.avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="sucesso">{{ icone('check') }}<span>Nenhum aviso: as três tabelas vieram sem problemas.</span></p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

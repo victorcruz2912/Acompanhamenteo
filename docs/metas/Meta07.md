@@ -24,7 +24,8 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   - **Fichas**: cada ficha com a situação, quando foi encontrada e quem a encontrou, com abas e
     busca pelo número;
   - **Importar dados**: os 4 CSVs pela tela, só o Gestor (permissão nova `importar`), direto,
-    com o resumo do tratamento ([ADR-0020](../adr/0020-telas-de-acompanhamento.md), D5);
+    com o resumo do tratamento ([ADR-0020](../adr/0020-telas-de-acompanhamento.md), D5). Depois,
+    virou a tela **Bases** (abaixo);
   - **Relatório**: o gerador (abaixo), com o visual novo.
 - **Ajustes pedidos pelo Victor na conferência**
   ([ADR-0022](../adr/0022-sino-de-alertas-e-cartao-de-buscas.md)):
@@ -53,6 +54,31 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
     produtividade continuam só para o Gestor;
   - nenhuma tabela, coluna ou migração mudou, e as respostas do desafio na base fornecida são as
     mesmas.
+- **As bases e a qualidade dos dados na tela**
+  ([ADR-0024](../adr/0024-bases-e-qualidade-dos-dados-na-tela.md)), pedidas pelo Victor em 17/12:
+  - **tela Bases** (no lugar de "Importar dados", só o Gestor):
+    - quantas bases o sistema tem, qual está em uso e qual é a padrão (o parâmetro novo
+      `PASTA_DAS_BASES`, `database/dados`);
+    - cada subpasta com os 4 CSVs é outra base. "Usar esta base" troca a base em uso, e o envio
+      dos 4 CSVs continua;
+    - a base em uso é reconhecida pela impressão digital (SHA-256) dos arquivos, gravada desde a
+      Meta 03 (`bases.py`);
+  - **base de teste** (`database/dados/base-de-teste/`), gerada por simulação
+    (`database/seeds/gerar_base_de_teste.py`):
+    - outra equipe, 3 semanas de maio de 2026;
+    - 32 inconsistências plantadas no arquivo de produção (todas as 19 regras ativas e a ficha sem
+      o PER depois da 5ª tentativa) e 4 nas tabelas de apoio;
+    - o resultado esperado é calculado sem o sistema e está no `LEIAME.md` da pasta;
+  - **tela Qualidade dos dados** (os dois perfis; `qualidade.py`):
+    - o que o tratamento fez com a planilha: o resumo, cada regra com o que veio e o que o sistema
+      fez, e cada registro tratado (a linha, a ficha, o valor que veio → o valor usado, o motivo);
+    - abas Problemas, Descartados, Sinalizados, Corrigidos e Situações válidas, o filtro por regra
+      e a busca pela ficha ou pela linha;
+    - o CSV com todos os registros, só para o Gestor. Sem a permissão de ver as ausências, o tipo
+      da ausência sai do motivo;
+  - o menu ficou com seis telas: Acompanhar produtividade, Operadores, Fichas, Qualidade dos
+    dados, Relatório e Bases;
+  - nenhuma tabela, coluna ou migração mudou.
 - **Os números das telas, sem cálculo novo:** `backend/services/acompanhamento.py` junta os
   indicadores existentes do jeito que cada tela precisa; `consulta_de_fichas.py` monta a lista de
   fichas com as regras de `fichas.py`; `telas.py` escreve os textos; `graficos.py` desenha os
@@ -61,7 +87,7 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
 - **Web:** `acompanhamento_service.py`, os controllers `acompanhamento_controller.py`,
   `importacao_controller.py` e `apoio.py` (o que eles têm em comum), as rotas
   `acompanhamento_routes.py` e as páginas `produtividade.html`, `operadores.html`, `fichas.html`,
-  `importar.html`, `entrar.html` e `proibido.html`.
+  `qualidade.html`, `bases.html` (antes `importar.html`), `entrar.html` e `proibido.html`.
 - **Visual:** tema claro no padrão da imagem de referência, com a fonte Poppins (servida pela
   própria aplicação) e ícones em SVG (`_icones.html`); tema escuro e tamanho da letra escolhidos
   pela pessoa (`preferencias.js` e `interface.js`); dicas ao passar o mouse nos gráficos;
@@ -90,7 +116,7 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   `frontend/css/estilo.css` (tela e impressão) e `frontend/javascript/imprimir.js`.
 - **O repositório dos indicadores passou a vir de `app.extensions`:** na aplicação é o do banco; nos
   testes de rota, um que lê os CSVs fornecidos, sem precisar importar a base no banco de teste.
-- **Testes:** 350 novos, 618 no total. Os testes cobrem:
+- **Testes:** 446 novos, 714 no total. Os testes cobrem:
   - os números do painel e dos operadores, com as contas feitas à mão numa base pequena
     (`base_de_acompanhamento`, em `tests/fabricas.py`): situação das fichas, em qual busca cada
     ficha foi encontrada, números de cada dia, áreas, pessoas e os dias de contexto de um período
@@ -122,10 +148,48 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   - a RN-025 (`test_tratamento.py`), a pergunta 8 com a 5ª tentativa sem PER
     (`test_indicadores.py`) e o dia 13/03 da base fornecida (`test_base_fornecida.py`);
   - a tela Fichas num dia: as três datas separadas, a situação daquele dia, os filtros
-    combinados, a ordem dos alertas, o dia inválido e o sino dos dois perfis.
+    combinados, a ordem dos alertas, o dia inválido e o sino dos dois perfis;
+  - a base de teste, esperado × obtido (`tests/integracao/test_base_de_teste.py`):
+    - os arquivos são os que o gerador produz;
+    - cada linha plantada recebe exatamente as ocorrências esperadas, e nenhuma outra tem problema;
+    - a situação das 145 fichas, o período, os avisos e a pergunta 7 batem;
+    - todas as 19 regras são exercitadas;
+  - todas as telas e o relatório completo abrem com a base de teste, nos dois perfis
+    (`test_base_de_teste_rotas.py`);
+  - a lista de bases (`test_bases.py`): a base padrão e as subpastas, a base incompleta, o
+    `LEIAME.md`, a impressão digital (um byte a mais é outra base) e os caminhos sem a parte do
+    computador;
+  - a qualidade dos dados (`test_qualidade.py`): cada ação na sua aba, o valor que veio e o usado,
+    os filtros, o tipo da ausência escondido sem a permissão, o CSV e toda regra do tratamento
+    explicada na tela;
+  - as rotas das telas Bases e Qualidade dos dados (`test_bases_e_qualidade_rotas.py`): a
+    contagem, a base em uso, "Usar esta base", a chave fora da lista recusada, as permissões e o
+    CSV.
 
 ## Problemas encontrados e soluções
 
+- **O tipo da ausência quase levou junto quem faltou.** A primeira versão do filtro de privacidade
+  da tela Qualidade dos dados tirava qualquer parêntese depois de "ausente". Com isso, "Líder de
+  equipe ausente (L2)" perdia o "(L2)", que diz quem, e não por quê. Solução: o filtro só vale para
+  o texto "estava ausente (tipo)", que é o único com o tipo; um teste confere os dois casos.
+- **O botão secundário sumia no tema escuro.** A regra do tema escuro para os botões era mais forte
+  que a do botão secundário, e o texto ficava escuro sobre o fundo escuro. Apareceu na conferência
+  visual do botão "Baixar todos os registros (CSV)". Solução: uma regra própria para o secundário
+  no tema escuro.
+- **"17 sinalizadas" na importação e "16" na tela Qualidade dos dados.** As duas contas estão
+  certas: a importação conta registros, inclusive a RED inserida pelo tratamento; a pergunta 4
+  conta linhas da planilha e mostra a inserida à parte. Solução: as duas contas ficaram explicadas
+  em `docs/tratamento-dos-dados.md`, e a tela diz o que é cada número.
+- **O id_lancamento repetido (RN-010) aparecia como "desconsiderado".** Os dois registros continuam
+  valendo, com a chave própria do sistema. Solução: o valor usado passou a ser "chave própria do
+  sistema".
+- **A base de teste precisava de um esperado que não viesse do sistema.** Solução: o gerador
+  simula o trabalho da equipe e anota, ao plantar cada inconsistência, a regra que deve tratá-la. A
+  revisão do gerador, antes da primeira execução, achou dois riscos: plantar um problema numa linha
+  de cobertura do chefe e plantar duas inconsistências na mesma pessoa e no mesmo dia, o que
+  misturaria as regras. Ele passou a escolher só linhas comuns e a evitar a pessoa e o dia de outra
+  inconsistência. Na primeira execução, a comparação esperado × obtido bateu em todas as linhas e
+  em todas as fichas.
 - **A regra das tentativas estava em dois lugares.** A importação contava as tentativas (RN-015),
   e a situação das fichas tinha a sua própria conta. Uma tela de fila feita por cima poderia
   discordar das duas. Solução: `percurso.py`, usado por todos (ADR-0023, D1).
@@ -241,13 +305,20 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
     repasse pelo arquivo, e não pela hora; inverter a ordem dos níveis; avisar ficha sem busca num
     dia sem expediente; mais de um alerta por ficha; a urgente não encontrada virar informativo.
     Na primeira rodada, a ordem do repasse só era pega por um teste de rota; ganhou um teste
-    unitário próprio.
+    unitário próprio;
+  - nas telas Bases e Qualidade dos dados (ADR-0024), 15 erros, todos pegos: marcar a base em uso
+    sem conferir a impressão digital; contar as bases incompletas; mostrar o caminho completo do
+    computador (na pasta e na origem); juntar todos os parágrafos do LEIAME; aceitar a base
+    incompleta; não gravar quem escolheu a base; mostrar o tipo da ausência ao consulta; pôr as
+    situações válidas na aba Problemas; tratar a cobertura como problema; ignorar o filtro de regra;
+    tirar as situações válidas do CSV; voltar o "desconsiderado" do id repetido; liberar o CSV e a
+    tela Bases ao consulta.
 
 ## Como verificar
 
 | Verificação | Resultado esperado |
 |---|---|
-| `python -m pytest` | 618 testes aprovados |
+| `python -m pytest` | 714 testes aprovados |
 | Entrar como gestor | Abre Acompanhar produtividade, no período todo: 80 fichas encontradas (melhor dia 02/03, com 12); 12 ainda em busca (a mais antiga, F00066) e 6 não localizadas; 2 de 7 urgentes ainda em busca; 59% das fichas encontradas já na 1ª busca; Área 1 com 73% e Área 2 com 25%; fora do padrão dos colegas: Ana Ribeiro e Hugo Campos (abaixo) e Carla Mendes (acima) |
 | Sino, no topo (gestor) | Contador 6. Fichas, último dia da base (13/03/2026): F00066 e F00079 (urgentes), F00053 e F00085 (atenção), e o link "Ver todos os alertas do dia". Produtividade: Ana Ribeiro e Hugo Campos abaixo do padrão dos colegas ("Encontrou 3 fichas; ... o esperado era 7,2"), no período todo da base (02/03/2026 a 15/03/2026). O mesmo em todas as telas, inclusive com outro período escolhido |
 | Atalho "Último dia" | 13/03/2026, com os 4 dias úteis anteriores mais claros nos gráficos e a média dos dias anteriores (8,8) |
@@ -258,13 +329,17 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
 | Fichas → Dia 13/03/2026 (sex) | 21 fichas; 6 distribuídas, 21 buscadas, 7 encontradas, 12 na fila e 2 encerradas sem localização. Alertas, nesta ordem: "FICHA URGENTE NA QUINTA TENTATIVA" (F00066), "FICHA URGENTE NÃO ENCONTRADA NO DIA 13/03/2026" (F00079), F00053 e F00085 (atenção) e os 17 informativos recolhidos. A F00052: distribuída em 09/03, tentativa 5 de 5, Marina Couto, encontrada em 13/03/2026 às 10:05. A F00077: "Diego Fontes → Ana Ribeiro" |
 | Fichas → Dia 12/03/2026 | A F00052 pendente, com 4 de 5 tentativas: a situação daquele dia |
 | `/fichas?dia=2026-03-14` | "14/03/2026 cai num fim de semana, sem expediente (regra 1 do dicionário). Escolha um dia útil." |
-| Importar dados, com os 4 CSVs da pasta `database/dados` | "Importação concluída", com o resumo do tratamento |
+| Bases | "2 bases no sistema": Base fornecida ("Em uso" e "Padrão do sistema") e Base de teste (04/05/2026 a 24/05/2026, 1.111 linhas) |
+| Bases → "Usar esta base" na Base de teste | "A base "Base de teste" agora está em uso", com o resumo do tratamento; Fichas: 145 (114 encontradas, 18 pendentes, 13 não encontradas); para voltar, "Usar esta base" na Base fornecida |
+| Bases → enviar os 4 CSVs da pasta `database/dados` | "A base enviada agora está em uso", com o resumo do tratamento; a Base fornecida volta a aparecer "Em uso" |
+| Qualidade dos dados (base fornecida) | 695 linhas, 40 com algum problema (15 descartadas, 16 sinalizadas, 9 corrigidas) e 1 inserida; 16 regras na tabela; abas Problemas 41, Descartados 15, Sinalizados 17, Corrigidos 9 e Situações válidas 79 (a cobertura do chefe) |
+| Qualidade dos dados (base de teste) | As 19 regras na tabela; a linha 57 com o id_lancamento 213 repetido → "chave própria do sistema" |
 | Relatório | O gerador, com todos os assuntos marcados, menos a qualidade dos dados |
 | Gerar relatório | A página desce sozinha até o relatório gerado |
 | Gerar com os filtros em branco | Pontos de atenção primeiro: C01 e C08 abaixo do padrão, C03 acima; taxas das áreas 71,9% e 23,0%. Evolução: semana 2 × semana 1 |
 | Gerar só os pontos de atenção, com a pessoa C03 | Só a linha do C03, com a razão 1,48 |
 | Gerar a evolução a partir de 09/03/2026 | Aviso de que o período tem uma semana só |
-| Entrar como consulta | Menu com quatro telas, sem "Importar dados" (e `/importar` dá 403); o sino só com os alertas de fichas (contador 4), sem a parte de produtividade; nenhuma comparação com os colegas no painel nem em Operadores; no relatório, sem "Pontos de atenção" (`/relatorios/?secao=atencao` dá 403) e sem CSV |
+| Entrar como consulta | Menu com cinco telas, sem "Bases" (e `/bases` dá 403); o sino só com os alertas de fichas (contador 4), sem a parte de produtividade; nenhuma comparação com os colegas no painel nem em Operadores; no relatório, sem "Pontos de atenção" (`/relatorios/?secao=atencao` dá 403) e sem CSV; na Qualidade dos dados, o motivo sem o tipo da ausência e sem o botão do CSV |
 | Botões do topo | Tema escuro e letra maior; a escolha continua ao trocar de tela |
 | Celular (ou a janela estreita) | Uma coluna; o menu rola de lado; a tabela de fichas vira cartões |
 | Clicar em "Exportar ... em CSV" e abrir no Excel | Colunas separadas e acentos corretos |
@@ -272,8 +347,9 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
 
 ## Próximos passos
 
-- **Meta 08** (a ADR da entrega passou a ser a 0024):
-  - levar as limitações das ADRs 0018, 0019, 0022 e 0023 para `docs/limitacoes-e-melhorias.md`
-    (entre elas: o sistema calcula a fila, mas não distribui fichas; a base não informa feriados);
+- **Meta 08** (a ADR da entrega passou a ser a 0025):
+  - levar as limitações das ADRs 0018, 0019, 0022, 0023 e 0024 para `docs/limitacoes-e-melhorias.md`
+    (entre elas: o sistema calcula a fila, mas não distribui fichas; a base não informa feriados; a
+    base enviada pela tela não fica na lista de bases);
   - conferir as telas num navegador com um leitor de tela;
-  - rodar tudo com uma base alterada.
+  - rodar tudo com uma base alterada (a base de teste já faz parte disso, nos testes).

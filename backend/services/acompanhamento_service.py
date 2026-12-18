@@ -10,25 +10,29 @@ acompanhamento_service.py: monta as telas de acompanhamento (ADR-0021).
 - fichas(): a situação de cada ficha no fim da base ou num dia escolhido, com as abas, a
   busca pelo número e os alertas do dia (ADR-0023);
 - sino(): os alertas do topo: os de fichas do último dia da base (ADR-0023) e quem está
-  abaixo do padrão dos colegas (ADR-0022).
+  abaixo do padrão dos colegas (ADR-0022);
+- qualidade() e qualidade_csv(): o que o tratamento fez com a planilha da base em uso (ADR-0024).
 
 As permissões vêm em `pode` (ADR-0018): sem VER_DISPARIDADE, a comparação com os colegas
 não é nem calculada, e o sino mostra só os alertas de fichas.
 """
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Callable
 
 from backend.config import parametros as P
 from backend.services import telas as T
-from backend.services.acesso import VER_DISPARIDADE, VER_INDICADORES
+from backend.services.acesso import VER_AUSENCIAS, VER_DISPARIDADE, VER_INDICADORES
 from backend.services.acompanhamento import operador, produtividade, ultimo_dia_com_registro
 from backend.services.alertas import AlertaDeFicha, alertas_do_dia
+from backend.services.bases import bases_do_sistema
 from backend.services.consulta_de_fichas import (FILTROS, consultar_fichas, dias_com_lancamento, fichas_do_dia,
                                                  filtrar, resumo_do_dia, tem_o_numero)
 from backend.services.importacao_service import BaseTratada
 from backend.services.indicadores import semanas_do_periodo
 from backend.services.indicadores_service import FiltroInvalido, IndicadoresService, SemBaseImportada
+from backend.services.qualidade import GrupoInvalido, TelaDeQualidade, csv_da_qualidade, tela_de_qualidade
 from backend.services.relatorios import texto_do_periodo
 from backend.services.tratamento import Periodo
 
@@ -146,3 +150,17 @@ class AcompanhamentoService:
             fichas = T.sino_de_fichas(self._alertas(base, dia), dia)
         produtividade_ = T.sino_de_produtividade(self._ind.disparidade()) if pode(VER_DISPARIDADE) else None
         return T.sino(fichas, produtividade_)
+
+    # --- Qualidade dos dados (ADR-0024) ----------------------------------------------------
+    def qualidade(self, grupo: str | None, regra: str | None, procura: str | None, pode: Callable[[str], bool],
+                  pasta_das_bases: Path, raiz: Path) -> TelaDeQualidade:
+        """O que o tratamento fez com a planilha. A base em uso ganha o nome da lista de bases."""
+        base = self._ind.base()
+        em_uso = bases_do_sistema(pasta_das_bases, raiz, base).em_uso
+        try:
+            return tela_de_qualidade(base, em_uso, grupo, regra, procura, pode(VER_AUSENCIAS))
+        except GrupoInvalido as erro:
+            raise FiltroInvalido(str(erro)) from erro
+
+    def qualidade_csv(self, pode: Callable[[str], bool]) -> str:
+        return csv_da_qualidade(self._ind.base(), pode(VER_AUSENCIAS))

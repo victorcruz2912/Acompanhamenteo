@@ -29,7 +29,11 @@ na [ADR-0012](adr/0012-inserir-red-ausente.md), na
 [ADR-0014](adr/0014-representante-etapas-unicas-e-cadastro-por-campo.md) e, a RN-025, na
 [ADR-0023](adr/0023-percurso-da-ficha-fila-e-alertas.md). Código: `backend/services/tratamento.py`; as
 tentativas e o encerramento usados pela RN-015 e pela RN-025 vêm de `backend/services/percurso.py`.
-Testes: `tests/unitarios/test_tratamento.py` (funções `test_rnXXX_...`).
+Testes: `tests/unitarios/test_tratamento.py` (funções `test_rnXXX_...`). A tela **Qualidade dos
+dados** ([ADR-0024](adr/0024-bases-e-qualidade-dos-dados-na-tela.md)) mostra, registro por
+registro, cada regra aplicada, com o valor que veio na planilha e o valor usado. O resumo de cada
+regra na tela fica em `backend/services/qualidade.py` (`REGRAS`), e um teste confere que toda regra
+do tratamento está lá.
 
 | Regra | Situação | Tratamento | Origem no dicionário |
 |---|---|---|---|
@@ -157,7 +161,7 @@ não criam indicadores novos. Mostram os da tabela abaixo com estes termos:
 | 1 | Produção por pessoa, dia, semana e tipo | Lançamentos válidos contados por pessoa, em dois papéis: **buscador** (RED, REC e DEV em que buscou) e **responsável** (etapas que registrou). O REC é separado pelo resultado da conferência. A RED inserida (RN-021) conta só para o buscador. Também é mostrada a produção por hora disponível |
 | 2 | Semana 2 × semana 1 | Quantidades dos dois períodos e taxa por hora disponível. A variação % é a da taxa, com a semana 1 como referência; é "não calculável" se a referência é zero. Os totais por função somam as quantidades e as horas de todas as pessoas da função. Na tela, a **evolução semana a semana** faz a mesma conta para cada semana do período em relação à anterior ([ADR-0019](adr/0019-interface-dos-relatorios.md), D2) |
 | 3 | Fora do padrão do grupo | Ver a seção 4.1 ([ADR-0016](adr/0016-regra-de-disparidade.md)) |
-| 4 | Qualidade da base | Linhas do arquivo com pelo menos um tratamento, **exceto a cobertura** (RN-017), que é uma situação válida. Cada linha conta uma vez: descartada; senão, sinalizada; senão, corrigida. Também mostra os registros inseridos e as contagens por regra. Vale para a base inteira |
+| 4 | Qualidade da base | Linhas do arquivo com pelo menos um tratamento, **exceto a cobertura** (RN-017), que é uma situação válida. Cada linha conta uma vez: descartada; senão, sinalizada; senão, corrigida. Também mostra os registros inseridos e as contagens por regra. Vale para a base inteira. O detalhe de cada registro fica na tela Qualidade dos dados (ADR-0024) |
 | 5 | Jornada registrada em produção | Horas em que a pessoa estava com **pelo menos uma ficha** em busca, dentro do expediente e sem o almoço, divididas pelas horas disponíveis. A busca vai da RED até o próximo evento da ficha no dia: REC, DEV ou repasse. O máximo pelo fluxo é 7 de 8 h (87,5%) |
 | 6 | Distribuição das horas | As horas da pergunta 5 divididas pelo evento que encerrou cada busca. Cada minuto é dividido igualmente entre as fichas que a pessoa tinha naquele minuto. O restante da jornada aparece como "sem busca registrada" |
 | 7 | Dias sem lançamento e sem ausência | Dia útil, com a pessoa já na equipe, sem ausência e sem nenhum lançamento válido, nem como buscador, nem como responsável |
@@ -230,6 +234,8 @@ não registra a dificuldade de cada ficha.
 |---|---|---|
 | Período de referência | Informado na importação (`--inicio`/`--fim`) ou inferido: semanas (segunda a domingo) com ao menos 5% dos lançamentos | A base de verificação pode ter outro período; datas isoladas não devem esticá-lo |
 | Nova importação | Substitui a base anterior | Uma base por vez; evita misturar a base fornecida com a de verificação |
+| Quantas bases o sistema tem | A pasta `PASTA_DAS_BASES` (`database/dados`) é a base padrão, e cada subpasta dela com os 4 CSVs é outra base. A base em uso é a importada no banco, reconhecida pela impressão digital (SHA-256) dos 4 arquivos. A base enviada pela tela fica em uso, mas não entra na lista | Nenhuma migração; uma fonte da verdade só (a importação); ADR-0024 |
+| Tipo da ausência na tela Qualidade dos dados | Sem a permissão de ver as ausências, o motivo diz "estava ausente", sem o tipo (folga, férias) | ADR-0018 e ADR-0024 |
 | Fichas em aberto no tempo médio | Contadas até o fim do período, separadas das encontradas | Regra deixada em aberto (seção 5 do dicionário); ADR-0010 |
 | Quem tinha a ficha | Buscador da última RED do dia até o momento do evento; RED sem hora conhecida é considerada posterior às de hora conhecida | Só repasses no meio do dia ficam sem horário padrão |
 | Prioridade em empate | Vale a do primeiro lançamento da ficha | Critério estável e reproduzível |
@@ -249,6 +255,8 @@ não registra a dificuldade de cada ficha.
 
 Os valores que vêm do dicionário ou de premissas ficam em `backend/config/parametros.py`,
 e não espalhados pelo código:
+- a pasta das bases (`PASTA_DAS_BASES`, `database/dados`): a base padrão do sistema, que o comando de
+  importação carrega sem `--pasta`; cada subpasta dela com os 4 CSVs é outra base (ADR-0024);
 - os códigos das etapas;
 - 5 tentativas para PER: a 5ª sem localização encerra a ficha (ADR-0023);
 - 30 minutos após a entrada (RED) e antes do fim (DEV);

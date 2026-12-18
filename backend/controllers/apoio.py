@@ -7,17 +7,28 @@ apoio.py: o que os controllers das telas usam em comum (ADR-0019 e ADR-0020).
   testes de rota, um que lê os CSVs, sem banco;
 - pode(): se o usuário logado tem a permissão (ADR-0018);
 - ler_entrada(): confere o formato do que veio na URL com um schema Pydantic e devolve a
-  mensagem de erro já pronta para a tela.
+  mensagem de erro já pronta para a tela;
+- pasta_das_bases(): onde ficam as bases (ADR-0024). Vem de app.config (CHAVE_PASTA_DAS_BASES),
+  para os testes usarem uma pasta deles; na aplicação, é o parâmetro PASTA_DAS_BASES.
 """
+from pathlib import Path
+
 from flask import current_app, g, request
 from pydantic import BaseModel, ValidationError
 
+from backend.config import parametros as P
 from backend.server.sessao import obter_sessao
 from backend.services import acesso
 from backend.services.indicadores_service import IndicadoresService
 
 CHAVE_REPOSITORIO_DE_INDICADORES = "repositorio_de_indicadores"
+CHAVE_PASTA_DAS_BASES = "PASTA_DAS_BASES"
+RAIZ_DO_PROJETO = P.PASTA_DAS_BASES.parents[1]   # os caminhos aparecem na tela a partir daqui
 HTTP_PEDIDO_INVALIDO = 400
+
+
+def pasta_das_bases() -> Path:
+    return Path(current_app.config.get(CHAVE_PASTA_DAS_BASES, P.PASTA_DAS_BASES))
 
 
 def indicadores() -> IndicadoresService:
