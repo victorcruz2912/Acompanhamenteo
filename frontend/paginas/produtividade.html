@@ -93,7 +93,7 @@
           <p>{{ icone('alerta') }}<span class="padrao">{{ e.padrao.texto }}
             {% if e.padrao.alertas %}
               <span class="chips">{% for x in e.padrao.alertas %}<a class="chip" href="{{ url_for('acompanhamento.operadores', pessoa=x.id_colaborador, **args) }}">{{ icone('seta-baixo' if x.situacao == 'abaixo' else 'seta-cima') }}{{ x.nome }} ({{ x.situacao }})</a>{% endfor %}</span>
-              <a class="ligacao" href="{{ url_for('relatorios.gerar', gerar=1, secao='atencao', _anchor='resultado', **args) }}">Ver o cálculo no relatório</a>
+              <a class="ligacao" href="{{ url_for('relatorios.ver', secao='atencao', **args) }}">Ver o cálculo no relatório</a>
             {% endif %}
           </span></p>
         {% endif %}

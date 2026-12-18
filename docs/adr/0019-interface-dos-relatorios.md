@@ -2,7 +2,10 @@
 
 - **Status:** aceita. A página inicial (D1) foi **substituída pela
   [ADR-0021](0021-cinco-telas-e-painel-de-produtividade.md)**: a página inicial passou a ser
-  Acompanhar produtividade, e o gerador fica em `/relatorios/` (no menu, "Relatório").
+  Acompanhar produtividade, e o gerador fica em `/relatorios/` (no menu, "Relatório"). O relatório
+  embaixo do formulário (D1) e a impressão (D5) foram **substituídos pela
+  [ADR-0027](0027-relatorio-em-pdf-e-impressao.md)**: o relatório é baixado em PDF ou impresso
+  numa nova aba.
 - **Data:** 2026-12-16
 - **Decisores:** candidato(a) responsável pelo protótipo
 

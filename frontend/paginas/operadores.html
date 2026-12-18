@@ -37,12 +37,12 @@
           <p class="situacao">{{ icone({'abaixo': 'seta-baixo', 'acima': 'seta-cima', 'dentro': 'igual'}.get(c.classe, 'info')) }}<span>{{ c.situacao }}</span></p>
           <p>{{ c.motivo }}</p>
           <p class="aviso-claro">{{ c.aviso }}</p>
-          {{ m.abrir('Ver o cálculo no relatório', url_for('relatorios.gerar', gerar=1, secao='atencao', pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim'), _anchor='resultado'), 'claro') }}
+          {{ m.abrir('Ver o cálculo no relatório', url_for('relatorios.ver', secao='atencao', pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim')), 'claro') }}
         </section>
       {% endif %}
     </div>
 
-    <p class="mais"><a href="{{ url_for('relatorios.gerar', gerar=1, pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim'), secao=['producao', 'evolucao', 'jornada', 'dias-sem-registro'], _anchor='resultado') }}">{{ icone('relatorio') }}Relatório completo desta pessoa</a></p>
+    <p class="mais"><a href="{{ url_for('relatorios.ver', pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim'), secao=['producao', 'evolucao', 'jornada', 'dias-sem-registro']) }}">{{ icone('relatorio') }}Relatório completo desta pessoa</a></p>
 
   {% else %}
     <div class="cabecalho-da-pagina">

@@ -157,7 +157,7 @@ usuário depois de 5 senhas erradas), mude-a no `.env` e rode o comando de novo.
 python -m pytest
 ```
 
-O resultado esperado é **821 passed**. Os testes usam só o banco de teste
+O resultado esperado é **854 passed**. Os testes usam só o banco de teste
 (`DATABASE_URL_TESTE`) e não acessam a internet. Entre eles, a base de teste e bases alteradas a partir
 da fornecida (outros códigos e datas, linhas com problemas, arquivos fora do formato), que conferem
 que o sistema funciona com uma base de verificação
@@ -192,7 +192,7 @@ O menu tem seis telas ([ADR-0021](docs/adr/0021-cinco-telas-e-painel-de-produtiv
 | **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro. Para o Gestor, o botão **Adicionar colaborador** |
 | **Fichas** | Cada ficha com a prioridade, a situação (encontrada, pendente ou não encontrada), as tentativas (a data, quem buscou e o resultado de cada uma), a data da distribuição, quando foi encontrada e quem a encontrou; abas e busca pelo número. Com o filtro **Dia**: as fichas daquele dia, a situação de cada uma no fim do dia e os **alertas do dia**, do mais grave para o menos grave ([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)). Para o Gestor, o botão **Adicionar ficha** |
 | **Qualidade dos dados** | O que o tratamento fez com a planilha da base em uso: o resumo, cada regra com o que veio e o que o sistema fez, e cada registro tratado (a linha da planilha, a ficha, o valor que veio e o valor usado, o motivo), em abas: problemas, descartados, sinalizados, corrigidos e situações válidas. Para o Gestor, o CSV com todos os registros |
-| **Relatório** | O gerador do relatório de rotina: escolha os filtros e os assuntos e clique em **Gerar relatório** |
+| **Relatório** | Monta o relatório de rotina: escolha os filtros e os assuntos e clique em **Baixar relatório em PDF** (o arquivo vai para a pasta de downloads do computador) ou em **Imprimir relatório** (o relatório abre numa nova aba, já com a janela de impressão). Nada aparece embaixo do formulário ([ADR-0027](docs/adr/0027-relatorio-em-pdf-e-impressao.md)) |
 | **Bases** (só o Gestor) | Quantas bases o sistema tem (as pastas e a planilha online), qual está em uso e qual é a padrão (o parâmetro `PASTA_DAS_BASES`); "Usar esta base" troca a base em uso, e o envio dos 4 CSVs também. As duas formas **substituem a base** e mostram o resumo do tratamento (o mesmo que o passo 6). Também conecta a **planilha online** |
 
 Nas telas, os números aparecem simplificados (sem casas desnecessárias); o relatório e o CSV
@@ -204,8 +204,10 @@ dia da base, com o link para todos os alertas do dia
 quem está abaixo do padrão dos colegas no período todo da base, com os números, o link para a
 pessoa e o link para o cálculo ([ADR-0022](docs/adr/0022-sino-de-alertas-e-cartao-de-buscas.md)).
 
-- **impressão:** toda tela imprime sem o menu e sem os formulários (Ctrl+P); no Relatório, há o
-  botão "Imprimir ou salvar em PDF";
+- **PDF e impressão:** o PDF do Relatório tem um sumário com a página de cada assunto, um
+  marcador por assunto e as mesmas contas da tela; cada perfil recebe só os assuntos que pode ver.
+  As outras telas imprimem sem o menu e sem os formulários (Ctrl+P). Os links "Ver o cálculo no
+  relatório" abrem a página do relatório, que também tem **Baixar em PDF**;
 - **CSV** (só o perfil Gestor): um link em cada tabela do Relatório, com os filtros aplicados,
   pronto para o Excel em português.
 
@@ -265,7 +267,7 @@ routes → controllers → services → repositories → PostgreSQL
 | `backend/models/` | Tabelas (SQLAlchemy) |
 | `backend/validators/` | Validação da entrada (Pydantic) |
 | `database/` | Script de criação do banco, migrations, as bases (`dados/`: a fornecida e a de teste) e os comandos de importação, de usuários e o gerador da base de teste (`seeds/`) |
-| `frontend/` | Páginas (modelos Jinja em `paginas/`), estilo da tela e da impressão (`css/`) e o botão de imprimir (`javascript/`) |
+| `frontend/` | Páginas (modelos Jinja em `paginas/`), estilo da tela e da impressão (`css/`), a impressão do relatório (`javascript/`) e as fontes (`fontes/`: a Poppins da tela e a DejaVu Sans do PDF, com as licenças) |
 | `tests/` | Testes unitários, de integração e de rotas |
 | `docs/` | ADRs, Metas e demais documentos |
 

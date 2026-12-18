@@ -135,6 +135,9 @@ html:not([data-tema="claro"]) body.entrada button { color: #0b1324; }
 button:hover, .botao:hover { background: var(--link-forte); border-color: var(--link-forte); color: #fff; }
 html[data-tema="escuro"] button:hover, html[data-tema="escuro"] .botao:hover,
 html:not([data-tema="claro"]) body.entrada button:hover { color: #0b1324; }
+/* Um botão com o atributo hidden (ex.: "Imprimir", que só aparece com o JavaScript) fica escondido:
+   sem esta regra, o display acima venceria o hidden do navegador. */
+button[hidden], .botao[hidden] { display: none; }
 .botao.secundario { background: transparent; color: var(--link); }
 html[data-tema="escuro"] .botao.secundario { color: var(--link); }
 .botao.secundario:hover { background: var(--link); color: #fff; }
@@ -543,9 +546,12 @@ html[data-tema="escuro"] .abas a[aria-current="page"] { color: #0b1324; }
 .importacao { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .importacao .campos { grid-template-columns: 1fr; }
 
-/* --- Relatório gerado --- */
-.resultado-relatorio { scroll-margin-top: 5rem; }   /* o menu fica preso no topo: o título não some atrás dele */
-.relatorio { margin-top: 2rem; }
+/* --- Relatório (ADR-0027): os botões do formulário e a página do relatório, feita para imprimir --- */
+.filtros .botoes { flex-wrap: wrap; }
+.filtros .botoes-dica { grid-column: 1 / -1; margin: -.5rem 0 0; color: var(--texto-2); }
+.acoes-do-relatorio { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 0 0 1.5rem; }
+.acoes-do-relatorio .voltar { margin: 0 auto 0 0; }
+.relatorio { margin-top: 0; }
 .titulo-relatorio { font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
 .cabecalho { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }
 .cabecalho div { background: var(--cartao); border: 1px solid var(--borda); border-radius: 1rem; padding: .7rem 1rem; }

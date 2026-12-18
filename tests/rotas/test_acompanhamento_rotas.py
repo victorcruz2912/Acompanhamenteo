@@ -176,7 +176,7 @@ def test_sino_do_gestor_avisa_quem_esta_abaixo_do_padrao_dos_colegas(gestor):
     assert "Encontrou 3 fichas; pela taxa dos colegas nas mesmas áreas, o esperado era 7,2." in sino
     assert "Carla Mendes" not in sino                       # acima do padrão não é alerta
     assert "não avalia o desempenho de ninguém" in sino
-    assert 'href="/relatorios/?gerar=1&amp;secao=atencao#resultado"' in sino
+    assert 'href="/relatorios/ver?secao=atencao"' in sino   # a página do relatório (ADR-0027)
 
 
 @pytest.mark.parametrize("url", ["/operadores", "/operadores?pessoa=C03", "/fichas", "/qualidade", "/bases",

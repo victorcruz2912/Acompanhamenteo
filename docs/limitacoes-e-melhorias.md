@@ -30,6 +30,7 @@ As premissas de cálculo também estão em [regras-de-negocio.md](regras-de-nego
 | **Gráficos interativos** | Os gráficos são SVG simples, sem zoom e sem dica ao passar o mouse. O valor aparece escrito ao lado de cada barra | [ADR-0019](adr/0019-interface-dos-relatorios.md) |
 | **Totais por função com filtro** | Os totais por função são sempre do núcleo inteiro (com uma nota), mesmo com filtro de equipe ou pessoa | [ADR-0019](adr/0019-interface-dos-relatorios.md) |
 | **Períodos longos no relatório** | A produção por dia fica larga (rolagem horizontal). Com mais de 6 semanas, as cores da evolução se repetem; o valor escrito ao lado continua distinguindo as semanas | [ADR-0019](adr/0019-interface-dos-relatorios.md) |
+| **Relatório em PDF** | O PDF não é "marcado" para leitor de tela (a biblioteca fpdf2 não gera PDF acessível); a página do relatório é a versão acessível. Numa tabela muito larga, a letra do PDF pode chegar a 6 pontos, e um dado com mais de 300 caracteres é cortado com "…" (a página e o CSV o mostram inteiro). O navegador decide onde salvar o arquivo e se o abre sozinho | [ADR-0027](adr/0027-relatorio-em-pdf-e-impressao.md) |
 | **Tempo médio no painel** | O tempo médio até encontrar está no relatório, a um clique. No painel, o cartão mostra as buscas até encontrar | [ADR-0022](adr/0022-sino-de-alertas-e-cartao-de-buscas.md) |
 
 ## 3. Bases e importação
