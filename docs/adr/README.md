@@ -30,7 +30,7 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0016](0016-regra-de-disparidade.md) | Sinalizar quem está fora do padrão comparando as encontradas com as esperadas pela área | aceita (taxa da área e mínimos substituídos pela 0017) | 2026-12-15 |
 | [0017](0017-comparar-com-os-colegas-e-separar-os-minimos.md) | Comparar cada pessoa só com os colegas e separar os mínimos da pessoa e da área | aceita | 2026-12-16 |
 | [0018](0018-controle-de-acesso.md) | Controlar o acesso com dois perfis, senhas com hash, bloqueio por tentativas e sessão que expira | aceita | 2026-12-16 |
-| [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita (página inicial substituída pela 0021) | 2026-12-16 |
+| [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita (página inicial substituída pela 0021; relatório embaixo do formulário e impressão, pela 0027) | 2026-12-16 |
 | [0020](0020-telas-de-acompanhamento.md) | Telas de acompanhamento: painel do dia, operadores, comparação e importação pela tela | aceita (telas D1 a D4 substituídas pela 0021; a importação continua, na tela Bases da 0024) | 2026-12-16 |
 | [0021](0021-cinco-telas-e-painel-de-produtividade.md) | Reorganizar a interface em cinco telas, com o painel de produtividade como página inicial | aceita (cartão "Tempo até encontrar" substituído pela 0022; a lista de telas, pela 0024) | 2026-12-16 |
 | [0022](0022-sino-de-alertas-e-cartao-de-buscas.md) | Sino de alertas no topo e cartão de buscas no lugar do tempo médio | aceita (quem vê o sino substituído em parte pela 0023) | 2026-12-17 |
@@ -38,6 +38,7 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0024](0024-bases-e-qualidade-dos-dados-na-tela.md) | Mostrar as bases e a qualidade dos dados na tela, com uma base de teste gerada por simulação | aceita | 2026-12-17 |
 | [0025](0025-execucao-pela-comissao.md) | Garantir que a comissão rode o projeto seguindo só o README, com qualquer base de mesma estrutura | aceita | 2026-12-18 |
 | [0026](0026-registros-pela-tela-e-planilha-online.md) | Adicionar colaboradores e registros de fichas pela tela e acompanhar uma planilha online (Google Planilhas) | aceita | 2026-12-18 |
+| [0027](0027-relatorio-em-pdf-e-impressao.md) | Relatório baixado em PDF e impresso numa nova aba; a tela Relatório só monta o pedido | aceita | 2026-12-18 |
 
 ## Como a numeração chegou até aqui
 
@@ -56,4 +57,5 @@ passou a ser a 0025.
 
 Os registros adicionados pela tela e a planilha online, pedidos em 17/12, viraram a 0026. A 0025,
 reservada para a execução pela comissão, foi escrita na entrega (Meta 08), depois da 0026; por isso
-as duas têm a mesma data.
+as duas têm a mesma data. O relatório em PDF e a impressão numa nova aba, pedidos na manhã de 18/12
+(Meta 09), viraram a 0027.

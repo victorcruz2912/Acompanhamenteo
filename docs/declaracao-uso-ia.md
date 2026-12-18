@@ -6,7 +6,7 @@
 | Ferramenta | Quando | Etapas |
 |---|---|---|
 | **Claude**, assistente de IA da Anthropic, pelo site claude.ai | 07 a 14/12/2026 | Metas 01 a 04: arquitetura e tecnologias, base técnica, modelo de dados e importação, indicadores |
-| **Claude Code**, ferramenta de programação da Anthropic, na extensão do VS Code | 15 a 18/12/2026 | Metas 05 a 08: alertas de disparidade, controle de acesso, telas e relatórios, registros pela tela, planilha online e entrega |
+| **Claude Code**, ferramenta de programação da Anthropic, na extensão do VS Code | 15 a 18/12/2026 | Metas 05 a 09: alertas de disparidade, controle de acesso, telas e relatórios, registros pela tela, planilha online, entrega e relatório em PDF |
 
 O histórico de cada etapa está em [docs/metas](metas/README.md), e cada decisão está em
 [docs/adr](adr/README.md).

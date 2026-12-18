@@ -14,11 +14,11 @@
 #}
 {% from "_icones.html" import icone %}
 
-{# O formulário leva direto ao resultado (#resultado): sem isso, a página recarregava no topo,
-   com o relatório abaixo do formulário, fora da tela, e parecia que nada tinha acontecido. #}
-{% macro formulario(opcoes, args, secoes, marcadas, acao) %}
-<form method="get" action="{{ acao }}#resultado" class="filtros" aria-label="Montar o relatório">
-  <input type="hidden" name="gerar" value="1">
+{# O formulário da tela Relatório (ADR-0027). Nada aparece embaixo dele: o botão principal baixa
+   o PDF (o navegador salva o arquivo e a pessoa continua na mesma tela) e o outro abre a página
+   do relatório numa nova aba, já com a janela de impressão. Enter num campo baixa o PDF. #}
+{% macro formulario(opcoes, args, secoes, marcadas) %}
+<form method="get" action="{{ url_for('relatorios.baixar') }}" class="filtros" aria-label="Montar o relatório" data-formulario-do-relatorio>
   <fieldset>
     <legend>1. Filtros</legend>
     {% if opcoes %}
@@ -65,7 +65,12 @@
       {% endfor %}
     </ul>
   </fieldset>
-  <p class="botoes"><button type="submit">Gerar relatório</button> <a href="{{ acao }}">Limpar</a></p>
+  <div class="botoes">
+    <button type="submit">{{ icone('baixar') }}<span>Baixar relatório em PDF</span></button>
+    <button type="submit" class="botao secundario" formaction="{{ url_for('relatorios.ver') }}" formtarget="_blank" name="imprimir" value="1">{{ icone('imprimir') }}<span>Imprimir relatório</span></button>
+    <a href="{{ url_for('relatorios.gerar') }}">Limpar</a>
+  </div>
+  <p class="dica botoes-dica">O PDF vai para a pasta de downloads do computador: é só abrir o arquivo. A impressão abre o relatório numa nova aba, já com a janela de impressão.</p>
 </form>
 {% endmacro %}
 

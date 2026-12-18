@@ -40,10 +40,11 @@ def _enderecos(base, so_indicadores: bool = False) -> list[str]:
                  if c.funcao not in (P.FUNCAO_BUSCADOR, P.FUNCAO_LIDER))
     dia = ultimo_dia_com_registro(base).isoformat()
     secoes = [nome for nome, s in SECOES.items() if not so_indicadores or s.permissao == VER_INDICADORES]
-    todas = urlencode([("gerar", "1")] + [("secao", nome) for nome in secoes])
+    todas = urlencode([("secao", nome) for nome in secoes])
     enderecos = ["/produtividade", f"/produtividade?inicio={dia}&fim={dia}", "/operadores",
                  f"/operadores?pessoa={buscador}", f"/operadores?pessoa={chefe}", "/fichas",
-                 f"/fichas?dia={dia}", "/fichas?situacao=nao_encontradas", f"/relatorios/?{todas}", "/qualidade"]
+                 f"/fichas?dia={dia}", "/fichas?situacao=nao_encontradas", f"/relatorios/?{todas}",
+                 f"/relatorios/ver?{todas}", f"/relatorios/baixar?{todas}", "/qualidade"]
     enderecos += [f"/qualidade?grupo={grupo}" for grupo in Q.PROBLEMAS + (Q.VALIDOS,)]
     return enderecos if so_indicadores else enderecos + ["/bases", "/qualidade.csv"]
 
@@ -52,6 +53,8 @@ def test_todas_as_telas_abrem_com_a_base_de_teste(gestor, base_de_teste):
     for url in _enderecos(base_de_teste):
         resposta = gestor.get(url)
         assert resposta.status_code == 200, url
+        if resposta.mimetype == "application/pdf":          # o relatório em PDF (ADR-0027) é binário
+            continue
         html = resposta.get_data(as_text=True)
         assert 'role="alert"' not in html, url             # nenhuma mensagem de erro
 

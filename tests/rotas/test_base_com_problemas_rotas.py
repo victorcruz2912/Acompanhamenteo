@@ -42,11 +42,14 @@ def test_telas_abrem_com_a_base_cheia_de_problemas(request, perfil):
         assert "<script>alert(1)</script>" not in html.lower() and "<b>área</b>" not in html.lower(), url
         visitadas.add(url)
         links |= _links(html)
-    # o relatório com todos os assuntos que o perfil pode marcar
+    # o relatório com todos os assuntos que o perfil pode marcar: a página e o PDF (ADR-0027)
     assuntos = re.findall(r'name="secao" value="([^"]+)"', cliente.get("/relatorios/").get_data(as_text=True))
-    relatorio = cliente.get("/relatorios/?gerar=1&" + "&".join(f"secao={a}" for a in assuntos))
+    pedido = "&".join(f"secao={a}" for a in assuntos)
+    relatorio = cliente.get(f"/relatorios/ver?{pedido}")
     assert relatorio.status_code == 200
     assert "<script>alert(1)</script>" not in relatorio.get_data(as_text=True).lower()
+    pdf = cliente.get(f"/relatorios/baixar?{pedido}")
+    assert pdf.status_code == 200 and pdf.mimetype == "application/pdf"
     for url in sorted(links - visitadas)[:60]:
         assert cliente.get(url).status_code in (200, 302, 403), url
 
