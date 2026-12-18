@@ -96,4 +96,5 @@ class IndicadoresRepository:
             periodo=Periodo(importacao.periodo_inicio, importacao.periodo_fim, importacao.periodo_informado),
             cadastro=cadastro,
             tratamento=ResultadoTratamento([_lancamento(r, prioridades) for r in registros], prioridades),
+            realizada_em=importacao.realizada_em,
         )

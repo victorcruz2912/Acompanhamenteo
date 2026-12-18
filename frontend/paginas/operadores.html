@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{% if tela %}{{ tela.nome }}{% else %}Operadores{% endif %}{% endblock %}
+{% block conteudo %}
+  {% if tela %}
+    <p class="voltar"><a href="{{ url_for('acompanhamento.operadores') }}">{{ icone('voltar') }}Todos os operadores</a></p>
+    <div class="cabecalho-da-pagina">
+      <div class="identidade">
+        <span class="avatar grande" aria-hidden="true">{{ tela.iniciais }}</span>
+        <div>
+          <h1>{{ tela.nome }}</h1>
+          <p class="subtitulo">{{ tela.descricao }} · {{ tela.periodo }}</p>
+        </div>
+      </div>
+      {{ m.periodo(atalhos, base, args, 'acompanhamento.operadores', tela.periodo, {'pessoa': tela.id_colaborador}) }}
+    </div>
+
+    <div class="painel painel-operador{% if not tela.comparacao %} sem-lado{% endif %}">
+      <section class="cartao principal" aria-labelledby="titulo-producao">
+        <div class="cartao-topo">
+          <div>
+            <h2 id="titulo-producao">Produção no período</h2>
+            <p class="subtitulo-cartao">{% if tela.grafico and tela.grafico.legenda %}Buscas de cada dia e quantas encontraram a ficha{% elif tela.grafico %}Etapas registradas a cada dia{% else %}Nenhuma busca no período{% endif %}</p>
+          </div>
+        </div>
+        <p class="numero-grande"><strong>{{ tela.numero }}</strong> <span>{{ tela.complemento }}</span></p>
+        {% if tela.por_dia %}<p class="frase">{{ tela.por_dia }}</p>{% endif %}
+        {% if tela.grafico %}{{ m.colunas(tela.grafico) }}{% endif %}
+        {{ m.destaques(tela.destaques) }}
+      </section>
+
+      {% if tela.comparacao %}
+        {% set c = tela.comparacao %}
+        <section class="cartao azul" aria-labelledby="titulo-comparacao">
+          <h2 id="titulo-comparacao">Comparado com os colegas</h2>
+          <p class="situacao">{{ icone({'abaixo': 'seta-baixo', 'acima': 'seta-cima', 'dentro': 'igual'}.get(c.classe, 'info')) }}<span>{{ c.situacao }}</span></p>
+          <p>{{ c.motivo }}</p>
+          <p class="aviso-claro">{{ c.aviso }}</p>
+          {{ m.abrir('Ver o cálculo no relatório', url_for('relatorios.gerar', gerar=1, secao='atencao', pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim'), _anchor='resultado'), 'claro') }}
+        </section>
+      {% endif %}
+    </div>
+
+    <p class="mais"><a href="{{ url_for('relatorios.gerar', gerar=1, pessoa=tela.id_colaborador, inicio=args.get('inicio'), fim=args.get('fim'), secao=['producao', 'evolucao', 'jornada', 'dias-sem-registro'], _anchor='resultado') }}">{{ icone('relatorio') }}Relatório completo desta pessoa</a></p>
+
+  {% else %}
+    <div class="cabecalho-da-pagina">
+      <div>
+        <h1>Operadores</h1>
+        <p class="subtitulo">Escolha uma pessoa para ver a produtividade dela.</p>
+      </div>
+    </div>
+    {{ m.erros(erro, sem_base) }}
+    {% if lista %}
+      <ul class="lista-operadores">
+        {% for p in lista %}
+          <li><a href="{{ url_for('acompanhamento.operadores', pessoa=p.id_colaborador) }}"><span class="avatar" aria-hidden="true">{{ p.iniciais }}</span><span>{{ p.nome }}</span>{{ icone('abrir') }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+{% endblock %}

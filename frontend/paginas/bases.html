@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Bases{% endblock %}
+{% block conteudo %}
+  {# Tela Bases (ADR-0024): quantas bases o sistema tem, qual está em uso e qual é a padrão. O Gestor
+     troca a base em uso com "Usar esta base" ou enviando os 4 CSVs (ADR-0020). #}
+  {% set b = bases %}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Bases</h1>
+      <p class="subtitulo">Quantas bases o sistema tem, qual está em uso e como trocar.</p>
+    </div>
+  </div>
+
+  {{ m.erros(erro, None) }}
+
+  {% if resultado %}
+    <section class="cartao resultado" aria-labelledby="titulo-resultado">
+      <h2 id="titulo-resultado" role="status">{{ icone('check') }} {% if usada %}A base "{{ usada }}" agora está em uso{% else %}A base enviada agora está em uso{% endif %} <small>(importação {{ resultado.id_importacao }})</small></h2>
+      <dl class="resumo">
+        <div><dt>Período</dt><dd>{{ resultado.periodo.inicio | br('data') }} a {{ resultado.periodo.fim | br('data') }} ({{ 'informado' if resultado.periodo.informado else 'inferido dos dados' }})</dd></div>
+        <div><dt>Linhas do arquivo de produção</dt><dd>{{ resultado.total_linhas | br('numero') }}</dd></div>
+        <div><dt>Descartadas (fora dos cálculos)</dt><dd>{{ resultado.descartadas | br('numero') }}</dd></div>
+        <div><dt>Sinalizadas (nos cálculos, para análise)</dt><dd>{{ resultado.sinalizadas | br('numero') }}</dd></div>
+        <div><dt>Registros inseridos pelo tratamento</dt><dd>{{ resultado.inseridos | br('numero') }}</dd></div>
+        {% for situacao, n in resultado.fichas_por_situacao.items() %}<div><dt>Fichas: {{ situacoes.get(situacao, situacao) }}</dt><dd>{{ n | br('numero') }}</dd></div>{% endfor %}
+      </dl>
+      {% for aviso in resultado.avisos %}<p class="aviso" role="note">{{ icone('alerta') }}<span>{{ aviso }}</span></p>{% endfor %}
+      {% if resultado.inconsistencias %}
+        <p class="erro">{{ icone('alerta') }}<span>Inconsistências encontradas:</span></p>
+        <ul>{% for item in resultado.inconsistencias %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="sucesso">{{ icone('check') }}<span>Verificação de coerência: certa (toda ficha comunicada ao solicitante está encontrada).</span></p>
+      {% endif %}
+      <p class="botoes">
+        <a class="botao" href="{{ url_for('acompanhamento.produtividade') }}">Acompanhar produtividade com esta base</a>
+        <a href="{{ url_for('acompanhamento.qualidade') }}">Ver o que foi tratado na planilha</a>
+      </p>
+    </section>
+  {% endif %}
+
+  <section class="cartao em-uso" aria-labelledby="titulo-em-uso">
+    <p class="rotulo-em-uso">{{ icone('bases') }}Base em uso</p>
+    {% if b.em_uso %}
+      {% set u = b.em_uso %}
+      <h2 id="titulo-em-uso">{{ u.nome }}</h2>
+      <p class="subtitulo-cartao">Todas as telas e relatórios usam esta base.</p>
+      <dl class="resumo">
+        <div><dt>Período</dt><dd>{{ u.periodo.inicio | br('data') }} a {{ u.periodo.fim | br('data') }}</dd></div>
+        <div><dt>Importada em</dt><dd>{% if u.importada_em %}{{ u.importada_em.strftime('%d/%m/%Y às %H:%M') }}{% else %}não informado{% endif %}</dd></div>
+        <div><dt>De onde veio</dt><dd>{{ u.origem }}</dd></div>
+      </dl>
+      {% for aviso in b.avisos %}<p class="aviso" role="note">{{ icone('info') }}<span>{{ aviso }}</span></p>{% endfor %}
+      <p class="mais"><a href="{{ url_for('acompanhamento.qualidade') }}">Ver a qualidade dos dados desta base {{ icone('abrir') }}</a></p>
+    {% else %}
+      <h2 id="titulo-em-uso">Nenhuma base em uso</h2>
+      <p class="subtitulo-cartao">Escolha uma das bases abaixo ou envie os 4 arquivos.</p>
+    {% endif %}
+  </section>
+
+  <section class="lista-de-bases" aria-labelledby="titulo-bases">
+    <h2 id="titulo-bases">{{ b.quantidade }} {{ 'base' if b.quantidade == 1 else 'bases' }} no sistema</h2>
+    <p class="explicacao">A base padrão do sistema é a pasta <code>{{ b.pasta_padrao }}</code> (parâmetro
+      <code>PASTA_DAS_BASES</code>): é a que o comando <code>python -m database.seeds.importar</code> carrega.
+      Cada subpasta dela com os 4 arquivos é outra base. Usar uma base trata os dados e <strong>substitui a base em
+      uso</strong> para todos.</p>
+    <ul class="bases">
+      {% for base in b.lista %}
+        <li class="cartao base{% if base.em_uso %} atual{% endif %}">
+          <div class="topo-da-base">
+            <h3>{{ base.nome }}</h3>
+            <p class="selos-da-base">
+              {% if base.em_uso %}<span class="selo validos">{{ icone('check') }}Em uso</span>{% endif %}
+              {% if base.padrao %}<span class="chip">Padrão do sistema</span>{% endif %}
+            </p>
+          </div>
+          {% if base.descricao %}<p class="descricao-da-base">{{ base.descricao }}</p>{% endif %}
+          <dl class="resumo">
+            <div><dt>Pasta</dt><dd>{{ base.pasta }}</dd></div>
+            <div><dt>Período</dt><dd>{% if base.periodo %}{{ base.periodo.inicio | br('data') }} a {{ base.periodo.fim | br('data') }}{% else %}não identificado{% endif %}</dd></div>
+            <div><dt>Linhas de produção</dt><dd>{% if base.linhas_de_producao is not none %}{{ base.linhas_de_producao | br('numero') }}{% else %}—{% endif %}</dd></div>
+          </dl>
+          {% if base.faltam %}
+            <p class="erro">{{ icone('alerta') }}<span>Não pode ser usada: faltam {{ base.faltam | join(', ') }}.</span></p>
+          {% elif base.problema %}
+            <p class="erro">{{ icone('alerta') }}<span>Não pode ser usada: {{ base.problema }}.</span></p>
+          {% elif not base.em_uso %}
+            <form method="post" action="{{ url_for('acompanhamento.usar_base') }}" class="usar-base">
+              <input type="hidden" name="base" value="{{ base.chave }}">
+              <button type="submit">{{ icone('importar') }}Usar esta base</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="titulo-enviar">
+    <h2 id="titulo-enviar">Enviar outra base</h2>
+    <p class="explicacao">Os 4 arquivos CSV, no formato do dicionário de dados (UTF-8, separados por ponto e vírgula).
+      A importação trata os dados (duplicados, campos ausentes, datas e horas em outro formato...) e
+      <strong>substitui a base inteira</strong>, como o comando <code>python -m database.seeds.importar</code>. A base
+      enviada passa a ser a base em uso, mas não entra na lista acima: para guardá-la, salve os 4 arquivos numa
+      subpasta de <code>{{ b.pasta_padrao }}</code>.</p>
+    <form method="post" action="{{ url_for('acompanhamento.importar') }}" enctype="multipart/form-data" class="filtros importacao" aria-label="Enviar os arquivos">
+      <fieldset>
+        <legend>Arquivos (até {{ limite_mb }} MB no total)</legend>
+        <div class="campos">
+          {% for campo, nome in arquivos.items() %}
+            <p><label for="{{ campo }}">{{ nome }}</label>
+               <input type="file" id="{{ campo }}" name="{{ campo }}" accept=".csv,text/csv" required></p>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Período (opcional)</legend>
+        <p class="dica">Em branco, o período vai do primeiro ao último dia com lançamentos.</p>
+        <div class="campos">
+          <p><label for="inicio">Data inicial</label><input type="date" id="inicio" name="inicio"></p>
+          <p><label for="fim">Data final</label><input type="date" id="fim" name="fim"></p>
+        </div>
+      </fieldset>
+      <p class="botoes"><button type="submit">{{ icone('importar') }}Enviar e usar esta base</button></p>
+    </form>
+  </section>
+{% endblock %}

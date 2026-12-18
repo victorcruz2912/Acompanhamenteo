@@ -1,0 +1,342 @@
+{#
+  _macros.html: peças das páginas. As primeiras são do gerador de relatório (ADR-0019); as do
+  fim, dos painéis de acompanhamento (ADR-0021): gráfico de colunas, linha de pulso, barras,
+  destaques e a escolha do período.
+
+  Acessibilidade:
+  - tabelas com <caption>, cabeçalhos com scope e a primeira coluna como cabeçalho da linha;
+  - tabela larga dentro de uma região rolável que recebe o foco pelo teclado;
+  - gráficos: as barras (SVG) são decorativas para o leitor de tela; o rótulo e o valor de
+    cada barra estão escritos em texto ao lado, e os números completos estão na tabela;
+  - cores sempre acompanhadas de legenda e de texto.
+  Sem style="" nem <script> aqui: a política de conteúdo (ADR-0018) os bloqueia. Por isso a
+  largura de cada barra é uma classe (w-0 a w-100, no CSS), e não um estilo escrito no HTML.
+#}
+{% from "_icones.html" import icone %}
+
+{# O formulário leva direto ao resultado (#resultado): sem isso, a página recarregava no topo,
+   com o relatório abaixo do formulário, fora da tela, e parecia que nada tinha acontecido. #}
+{% macro formulario(opcoes, args, secoes, marcadas, acao) %}
+<form method="get" action="{{ acao }}#resultado" class="filtros" aria-label="Montar o relatório">
+  <input type="hidden" name="gerar" value="1">
+  <fieldset>
+    <legend>1. Filtros</legend>
+    {% if opcoes %}
+      {% set p_ini = opcoes.periodo.inicio.isoformat() %}{% set p_fim = opcoes.periodo.fim.isoformat() %}
+      <p class="dica" id="dica-periodo">Base importada: {{ opcoes.periodo.inicio | br('data') }} a {{ opcoes.periodo.fim | br('data') }}. Em branco, vale o período inteiro; equipe, pessoa e atividade em branco valem todas.</p>
+    {% endif %}
+    <div class="campos">
+      <p><label for="inicio">Data inicial</label>
+         <input type="date" id="inicio" name="inicio" value="{{ args.get('inicio', '') }}" {% if opcoes %}min="{{ p_ini }}" max="{{ p_fim }}" aria-describedby="dica-periodo"{% endif %}></p>
+      <p><label for="fim">Data final</label>
+         <input type="date" id="fim" name="fim" value="{{ args.get('fim', '') }}" {% if opcoes %}min="{{ p_ini }}" max="{{ p_fim }}" aria-describedby="dica-periodo"{% endif %}></p>
+      {% if opcoes %}
+      <p><label for="equipe">Equipe</label>
+         <select id="equipe" name="equipe">
+           <option value="">Todas</option>
+           {% for equipe in opcoes.equipes %}
+             <option value="{{ equipe }}" {% if args.get('equipe') == equipe %}selected{% endif %}>{{ equipe }}</option>
+           {% endfor %}
+         </select></p>
+      <p><label for="pessoa">Pessoa</label>
+         <select id="pessoa" name="pessoa">
+           <option value="">Todas</option>
+           {% for id, rotulo in opcoes.pessoas %}
+             <option value="{{ id }}" {% if args.get('pessoa') == id %}selected{% endif %}>{{ rotulo }}</option>
+           {% endfor %}
+         </select></p>
+      <p><label for="atividade">Tipo de atividade</label>
+         <select id="atividade" name="atividade" aria-describedby="dica-atividade">
+           <option value="">Todos</option>
+           {% for codigo, descricao in opcoes.atividades %}
+             <option value="{{ codigo }}" {% if args.get('atividade') == codigo %}selected{% endif %}>{{ descricao }}</option>
+           {% endfor %}
+         </select></p>
+      {% endif %}
+    </div>
+    <p class="dica" id="dica-atividade">O tipo de atividade vale para a produção e a evolução. Equipe e pessoa escolhem as linhas mostradas: as contas continuam sendo feitas com o núcleo inteiro.</p>
+  </fieldset>
+  <fieldset class="assuntos">
+    <legend>2. Assuntos do relatório</legend>
+    <ul>
+      {% for s in secoes %}
+        <li><input type="checkbox" id="secao-{{ s.nome }}" name="secao" value="{{ s.nome }}"{% if s.nome in marcadas %} checked{% endif %}>
+            <label for="secao-{{ s.nome }}">{{ s.titulo }}</label></li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  <p class="botoes"><button type="submit">Gerar relatório</button> <a href="{{ acao }}">Limpar</a></p>
+</form>
+{% endmacro %}
+
+
+{% macro resumo(itens) %}
+<dl class="resumo">
+  {% for item in itens %}
+    <div><dt>{{ item.rotulo }}</dt><dd>{{ item.texto }}</dd></div>
+  {% endfor %}
+</dl>
+{% endmacro %}
+
+
+{% macro avisos(lista) %}
+  {% for aviso in lista %}<p class="aviso" role="note">{{ aviso }}</p>{% endfor %}
+{% endmacro %}
+
+
+{% macro grafico(g) %}
+<figure class="grafico grafico-{{ g.tipo }}">
+  <figcaption>{{ g.titulo }}</figcaption>
+  {% if g.series | length > 1 %}
+    <ul class="legenda">
+      {% for serie in g.series %}
+        <li><svg class="amostra" width="14" height="14" aria-hidden="true" focusable="false"><rect class="serie-{{ loop.index0 % 6 }}" width="14" height="14"></rect></svg> {{ serie }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if g.referencias %}
+    <p class="dica">Linhas verticais: {% for valor, texto in g.referencias %}{{ texto }}{% if not loop.last %}; {% endif %}{% endfor %}.</p>
+  {% endif %}
+  <ul class="barras">
+    {% for linha in g.linhas %}
+      <li>
+        <span class="rotulo">{{ linha.rotulo }}</span>
+        {% set altura = 14 * (g.series | length) if g.tipo == 'agrupado' else 16 %}
+        <svg class="barra" width="100%" height="{{ altura }}" aria-hidden="true" focusable="false">
+          {% for valor in linha.valores %}
+            {% if valor %}
+              {% if g.tipo == 'empilhado' %}
+                <rect class="serie-{{ loop.index0 % 6 }}" x="{{ g.inicio(linha, loop.index0) }}%" y="0" width="{{ g.largura(valor) }}%" height="16"></rect>
+              {% elif g.tipo == 'agrupado' %}
+                <rect class="serie-{{ loop.index0 % 6 }}" x="0" y="{{ 14 * loop.index0 }}" width="{{ g.largura(valor) }}%" height="12"></rect>
+              {% else %}
+                <rect class="serie-0" x="0" y="0" width="{{ g.largura(valor) }}%" height="16"></rect>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% for valor, texto in g.referencias %}
+            <line class="referencia" x1="{{ g.largura(valor) }}%" x2="{{ g.largura(valor) }}%" y1="0" y2="{{ altura }}"></line>
+          {% endfor %}
+        </svg>
+        <span class="valor">{{ linha.texto }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+</figure>
+{% endmacro %}
+
+
+{% macro tabela(t, id, csv_url=None) %}
+<div class="tabela">
+  <div class="rolagem" role="region" aria-labelledby="{{ id }}" tabindex="0">
+    <table>
+      <caption id="{{ id }}">{{ t.titulo }}</caption>
+      {% if t.linhas %}
+      <thead>
+        <tr>{% for c in t.colunas %}<th scope="col"{% if c.numerica %} class="num"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for linha in t.linhas %}
+          <tr>
+            {% for valor in linha %}{% set c = t.colunas[loop.index0] %}{% set texto = c.tela(valor) | string %}
+              {% if c.identifica %}<th scope="row">{{ texto }}</th>
+              {% elif texto | length > 40 %}<td><span class="texto-longo">{{ texto }}</span></td>{# um motivo longo não espreme a coluna #}
+              {% else %}<td{% if c.numerica %} class="num"{% endif %}>{{ texto }}</td>{% endif %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% endif %}
+    </table>
+  </div>
+  {% if not t.linhas %}<p class="vazio">Nenhum registro para os filtros escolhidos.</p>{% endif %}
+  {% if t.nota %}<p class="nota">{{ t.nota }}</p>{% endif %}
+  {% if csv_url and t.linhas %}<p class="acoes"><a class="csv" href="{{ csv_url }}" download>Exportar "{{ t.titulo }}" em CSV</a></p>{% endif %}
+</div>
+{% endmacro %}
+
+
+{% macro conteudo(r, nivel, args={}, exportar=False) %}
+  {{ avisos(r.avisos) }}
+  <h{{ nivel }}>Resumo</h{{ nivel }}>
+  {{ resumo(r.resumo) }}
+  {% for g in r.graficos %}{{ grafico(g) }}{% endfor %}
+  {% for t in r.tabelas %}
+    {% set csv_url = url_for('relatorios.csv', nome=r.secao.nome, indice=loop.index0, **args) if exportar else None %}
+    {{ tabela(t, r.secao.nome ~ '-tabela-' ~ loop.index0, csv_url) }}
+  {% endfor %}
+{% endmacro %}
+
+
+{% macro erros(erro, sem_base) %}
+  {% if erro %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></p>{% endif %}
+  {% if sem_base %}<p class="erro" role="alert">{{ icone('alerta') }}<span>Ainda não há dados para mostrar. {{ sem_base }}{% if pode('importar') %} Ou escolha uma base na tela <a href="{{ url_for('acompanhamento.bases') }}">Bases</a>.{% endif %}</span></p>{% endif %}
+{% endmacro %}
+
+
+{# --- Painéis de acompanhamento (ADR-0021) -------------------------------------------- #}
+
+{% macro numeros(cabecalho, linhas, titulo, classe="") %}
+<details class="numeros {{ classe }}">
+  <summary>Ver os números</summary>
+  <div class="rolagem-numeros">
+    <table>
+      <caption class="visualmente-oculto">{{ titulo }}</caption>
+      <thead><tr>{% for c in cabecalho %}<th scope="col"{% if not loop.first %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for linha in linhas %}<tr><th scope="row">{{ linha[0] }}</th>{% for v in linha[1:] %}<td class="num">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</details>
+{% endmacro %}
+
+
+{% macro colunas(g) %}
+<figure class="grafico-colunas">
+  <figcaption class="titulo-grafico">{{ g.titulo }}</figcaption>
+  {% if g.legenda %}<ul class="legenda-serie">{% for s in g.series %}<li><span class="amostra {{ s.classe }}" aria-hidden="true"></span>{{ s.nome }}</li>{% endfor %}</ul>{% endif %}
+  <div class="rolagem-grafico">
+    <svg viewBox="0 0 {{ g.largura }} {{ g.altura }}" role="img" aria-label="{{ g.titulo }}. Os números estão em Ver os números." focusable="false">
+      <g class="grade">{% for y, t in g.grade %}<line x1="{{ g.esquerda }}" x2="{{ g.direita }}" y1="{{ y }}" y2="{{ y }}"{% if loop.first %} class="base"{% endif %}></line><text x="{{ g.esquerda - 8 }}" y="{{ y + 4 }}" text-anchor="end">{{ t }}</text>{% endfor %}</g>
+      <g class="marcas">{% for mk in g.marcas %}<path class="marca {{ mk.classe }}" d="{{ mk.caminho }}"></path>{% endfor %}</g>
+      <g class="valores">{% for v in g.valores %}<text x="{{ v.x }}" y="{{ v.y }}" text-anchor="middle">{{ v.texto }}</text>{% endfor %}</g>
+      <g class="eixo">{% for c in g.categorias %}{% if c.rotulo %}<text x="{{ c.x }}" y="{{ g.altura - 7 }}" text-anchor="middle"{% if c.apagada %} class="contexto"{% endif %}>{{ c.rotulo }}</text>{% endif %}{% endfor %}</g>
+      <g class="alvos">{% for c in g.categorias %}<rect class="alvo" x="{{ c.alvo_x }}" y="{{ g.topo_y - 10 }}" width="{{ c.alvo_largura }}" height="{{ g.base_y - g.topo_y + 10 }}" data-dica="{{ c.dica }}"></rect>{% endfor %}</g>
+    </svg>
+  </div>
+  {% if g.nota %}<p class="nota-grafico">{{ g.nota }}</p>{% endif %}
+  {{ numeros(g.cabecalho, g.linhas, g.titulo) }}
+</figure>
+{% endmacro %}
+
+
+{% macro pulso(l, titulo) %}
+<svg class="pulso" viewBox="0 0 {{ l.largura }} {{ l.altura }}" role="img" aria-label="{{ titulo }}. Os números estão em Ver os números." focusable="false">
+  <line class="base" x1="0" x2="{{ l.largura }}" y1="{{ l.base_y }}" y2="{{ l.base_y }}"></line>
+  <path class="linha" d="{{ l.caminho }}"></path>
+  <circle class="ponto" cx="{{ l.ultimo_x }}" cy="{{ l.ultimo_y }}" r="4.5"></circle>
+  {% for x, y, dica in l.pontos %}<circle class="alvo" cx="{{ x }}" cy="{{ y }}" r="11" data-dica="{{ dica }}"></circle>{% endfor %}
+</svg>
+{% endmacro %}
+
+
+{% macro destaques(lista) %}
+{% if lista %}
+<ul class="destaques">
+  {% for d in lista %}<li><span class="rotulo">{{ d.rotulo }}</span><strong class="valor">{{ d.valor }}</strong>{% if d.detalhe %}<span class="detalhe">{{ d.detalhe }}</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}
+
+
+{% macro medidores(lista, classe="") %}
+<ul class="medidores {{ classe }}">
+  {% for x in lista %}
+    <li data-dica="{{ x.dica }}">
+      <span class="rotulo">{{ x.rotulo }}</span>
+      <span class="trilho" aria-hidden="true"><span class="barra w-{{ x.largura }}"></span></span>
+      <span class="valor"><strong>{{ x.valor }}</strong>{% if x.detalhe %} <span class="detalhe">{{ x.detalhe }}</span>{% endif %}</span>
+    </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+
+{% macro abrir(texto, url, classe="") %}
+<a class="abrir {{ classe }}" href="{{ url }}">{{ texto }}{{ icone('abrir') }}</a>
+{% endmacro %}
+
+
+{% macro periodo(atalhos, base, args, endpoint, texto_atual=None, extras={}) %}
+{% if base %}
+<div class="periodo">
+  <nav class="atalhos" aria-label="Período">
+    <ul>
+      {% for a in atalhos %}
+        <li><a href="{{ url_for(endpoint, inicio=a.inicio.isoformat() if a.inicio else None, fim=a.fim.isoformat() if a.fim else None, **extras) }}"{% if a.atual %} aria-current="true"{% endif %}>{{ a.rotulo }}</a></li>
+      {% endfor %}
+      {% if texto_atual and not (atalhos | selectattr('atual') | list) %}<li><span class="atual" aria-current="true">{{ texto_atual }}</span></li>{% endif %}
+    </ul>
+  </nav>
+  <details class="outras-datas">
+    <summary>{{ icone('calendario') }}<span>Outras datas</span></summary>
+    <form method="get" action="{{ url_for(endpoint) }}" class="caixa-datas" aria-label="Escolher outro período">
+      {% for chave, valor in extras.items() %}<input type="hidden" name="{{ chave }}" value="{{ valor }}">{% endfor %}
+      <p class="dica">A base vai de {{ base.inicio | br('data') }} a {{ base.fim | br('data') }}.</p>
+      <p><label for="inicio">De</label><input type="date" id="inicio" name="inicio" value="{{ args.get('inicio', '') }}" min="{{ base.inicio.isoformat() }}" max="{{ base.fim.isoformat() }}"></p>
+      <p><label for="fim">Até</label><input type="date" id="fim" name="fim" value="{{ args.get('fim', '') }}" min="{{ base.inicio.isoformat() }}" max="{{ base.fim.isoformat() }}"></p>
+      <button type="submit">Aplicar</button>
+    </form>
+  </details>
+</div>
+{% endif %}
+{% endmacro %}
+
+
+{# --- Fichas e alertas de fichas (ADR-0023) -------------------------------------------- #}
+
+{% macro ou_traco(valor, texto_oculto) %}{% if valor %}{{ valor }}{% else %}<span class="vazio" aria-hidden="true">—</span><span class="visualmente-oculto">{{ texto_oculto }}</span>{% endif %}{% endmacro %}
+
+
+{% macro prioridade(f) %}{% if f.urgente %}<span class="etiqueta-urgente">{{ icone('alerta') }}Urgente</span>{% else %}<span class="prioridade-normal">Normal</span>{% endif %}{% endmacro %}
+
+
+{% macro selo_da_ficha(f) %}
+<span class="selo {{ f.classe }}">{{ icone({'encontrada': 'check', 'em-busca': 'relogio'}.get(f.classe, 'x')) }}{{ f.situacao }}</span>
+{% if f.detalhe %}<span class="detalhe-selo">{{ f.detalhe }}</span>{% endif %}
+{% endmacro %}
+
+
+{# As tentativas da ficha: o número ("3 de 5") e, ao abrir, a data, quem buscou e o resultado de cada uma. #}
+{% macro tentativas_da_ficha(f) %}
+<span class="numero-tentativas">{{ f.tentativas }}</span>
+{% if f.lista %}
+<details class="tentativas">
+  <summary>Ver {{ 'a tentativa' if f.lista | length == 1 else 'as tentativas' }}</summary>
+  <ol>
+    {% for t in f.lista %}<li><strong>{{ t.numero }}</strong> {{ t.data }}: {{ t.quem }}, {{ t.resultado }}</li>{% endfor %}
+  </ol>
+</details>
+{% endif %}
+{% endmacro %}
+
+
+{# Um alerta de ficha: o nível escrito e o ícone vêm sempre junto da cor (a cor nunca vem sozinha). #}
+{% macro alerta_de_ficha(a) %}
+<li class="alerta-ficha {{ a.nivel }}">
+  <p class="nivel-alerta">{{ icone(a.icone) }}<span>{{ a.rotulo }}</span></p>
+  <div class="corpo-alerta">
+    <p class="titulo-alerta">{{ a.titulo }}</p>
+    {% if a.campos %}
+      <dl class="campos-alerta">
+        {% for rotulo, texto in a.campos %}<div><dt>{{ rotulo }}:</dt><dd>{% if rotulo == 'Ficha' %}<a href="{{ url_for('acompanhamento.fichas', busca=texto) }}">{{ texto }}</a>{% else %}{{ texto }}{% endif %}</dd></div>{% endfor %}
+      </dl>
+    {% endif %}
+    {% for d in a.detalhes %}<p class="detalhe-alerta">{{ d }}</p>{% endfor %}
+    {% if not a.campos %}<a class="ver-ficha" href="{{ url_for('acompanhamento.fichas', busca=a.id_ficha) }}">Ver a ficha {{ a.id_ficha }}</a>{% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+
+{# Os alertas do dia escolhido: urgentes e de atenção à mostra; os informativos, ao abrir. #}
+{% macro alertas_do_dia(q) %}
+<section class="cartao alertas-do-dia" id="alertas" aria-labelledby="titulo-alertas">
+  <div class="cartao-topo">
+    <div>
+      <h2 id="titulo-alertas">Alertas do dia {{ q.dia }}</h2>
+      <p class="subtitulo-cartao">{{ q.contagem }}. Do mais grave para o menos grave; um alerta por ficha.</p>
+    </div>
+  </div>
+  {% if q.principais %}
+    <ul class="lista-alertas">{% for a in q.principais %}{{ alerta_de_ficha(a) }}{% endfor %}</ul>
+  {% else %}
+    <p class="sem-alerta">Nenhum alerta urgente ou de atenção neste dia.</p>
+  {% endif %}
+  {% if q.informativos %}
+    <details class="informativos">
+      <summary>{{ 'Ver o alerta informativo' if q.informativos | length == 1 else 'Ver os ' ~ (q.informativos | length) ~ ' alertas informativos' }}</summary>
+      <ul class="lista-alertas">{% for a in q.informativos %}{{ alerta_de_ficha(a) }}{% endfor %}</ul>
+    </details>
+  {% endif %}
+</section>
+{% endmacro %}

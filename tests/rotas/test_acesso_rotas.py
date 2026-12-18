@@ -15,19 +15,19 @@ from sqlalchemy import delete, select
 from backend.config import parametros as P
 from backend.config.ambiente import Configuracao
 from backend.models import Usuario
-from backend.repositories.usuario_repository import UsuarioRepository
 from backend.server.acesso import CHAVE_ULTIMO_ACESSO, exige_permissao, proxima_segura
 from backend.server.app import create_app
-from backend.server.sessao import CHAVE_FABRICA
-from backend.services.acesso import VER_DISPARIDADE, AcessoService
+from backend.services.acesso import VER_DISPARIDADE
 
-SENHA = "senha123"
+from tests.rotas.conftest import SENHA
+
+# Uma página que exige login e responde 200 a quem entrou ("/" agora redireciona ao gerador).
+PAGINA_PROTEGIDA = "/relatorios/"
 
 
 @pytest.fixture
 def app(app):
-    """A aplicação dos testes, com uma rota extra que só o gestor pode abrir
-    (as rotas dos relatórios chegam na Meta 07)."""
+    """A aplicação dos testes, com uma rota extra que só o gestor pode abrir."""
     teste_bp = Blueprint("teste", __name__)
 
     @teste_bp.get("/so-gestor")
@@ -37,33 +37,6 @@ def app(app):
 
     app.register_blueprint(teste_bp)
     return app
-
-
-@pytest.fixture
-def banco(app):
-    fabrica = app.extensions[CHAVE_FABRICA]
-
-    def executar(funcao):
-        with fabrica() as sessao, sessao.begin():
-            return funcao(sessao)
-    return executar
-
-
-@pytest.fixture
-def usuarios(banco):
-    def criar(sessao):
-        sessao.execute(delete(Usuario))
-        servico = AcessoService(UsuarioRepository(sessao))
-        servico.cadastrar("chefe-teste", P.PERFIL_GESTOR, SENHA)
-        servico.cadastrar("consulta-teste", P.PERFIL_CONSULTA, SENHA)
-    banco(criar)
-    yield
-    banco(lambda sessao: sessao.execute(delete(Usuario)))
-
-
-def _entrar(cliente, login, senha=SENHA, proxima=None):
-    url = "/entrar" + (f"?proxima={proxima}" if proxima else "")
-    return cliente.post(url, data={"login": login, "senha": senha})
 
 
 # --- Negar é o padrão ---
@@ -87,11 +60,11 @@ def test_saude_e_entrar_continuam_publicas(cliente, usuarios):
 
 # --- Entrar ---
 
-def test_login_certo_abre_a_pagina_inicial_com_o_perfil(cliente, usuarios):
-    resposta = _entrar(cliente, "chefe-teste")
+def test_login_certo_abre_a_pagina_inicial_com_o_perfil(cliente, usuarios, entrar):
+    resposta = entrar(cliente, "chefe-teste")
     assert resposta.status_code == 302 and resposta.headers["Location"] == "/"
 
-    pagina = cliente.get("/").get_data(as_text=True)
+    pagina = cliente.get("/", follow_redirects=True).get_data(as_text=True)
     assert "chefe-teste" in pagina and "perfil Gestor" in pagina
 
 
@@ -101,16 +74,16 @@ def test_login_certo_abre_a_pagina_inicial_com_o_perfil(cliente, usuarios):
     ("chefe-teste", ""),            # senha vazia
     ("chefe-teste", "a1" * 100),    # senha maior que o limite: nem chega ao hash
 ])
-def test_login_recusado_mostra_sempre_a_mesma_mensagem(cliente, usuarios, login, senha):
-    resposta = _entrar(cliente, login, senha)
+def test_login_recusado_mostra_sempre_a_mesma_mensagem(cliente, usuarios, login, senha, entrar):
+    resposta = entrar(cliente, login, senha)
 
     assert resposta.status_code == 200
     assert "Usuário ou senha inválidos." in resposta.get_data(as_text=True)
-    assert cliente.get("/").status_code == 302  # continua sem sessão
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 302  # continua sem sessão
 
 
-def test_volta_para_a_pagina_pedida_depois_do_login(cliente, usuarios):
-    resposta = _entrar(cliente, "chefe-teste", proxima="/so-gestor")
+def test_volta_para_a_pagina_pedida_depois_do_login(cliente, usuarios, entrar):
+    resposta = entrar(cliente, "chefe-teste", proxima="/so-gestor")
     assert resposta.headers["Location"] == "/so-gestor"
 
 
@@ -125,20 +98,20 @@ def test_proxima_dentro_do_sistema_e_aceita(destino):
     assert proxima_segura(destino) == destino
 
 
-def test_login_com_proxima_externa_vai_para_o_inicio(cliente, usuarios):
-    resposta = _entrar(cliente, "chefe-teste", proxima="https://site-falso.com")
+def test_login_com_proxima_externa_vai_para_o_inicio(cliente, usuarios, entrar):
+    resposta = entrar(cliente, "chefe-teste", proxima="https://site-falso.com")
     assert resposta.headers["Location"] == "/"
 
 
-def test_quem_ja_entrou_e_abre_entrar_vai_para_o_inicio(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_quem_ja_entrou_e_abre_entrar_vai_para_o_inicio(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
     assert cliente.get("/entrar").headers["Location"] == "/"
 
 
 # --- Perfis ---
 
-def test_consulta_recebe_403_na_rota_do_gestor(cliente, usuarios):
-    _entrar(cliente, "consulta-teste")
+def test_consulta_recebe_403_na_rota_do_gestor(cliente, usuarios, entrar):
+    entrar(cliente, "consulta-teste")
 
     resposta = cliente.get("/so-gestor")
 
@@ -146,30 +119,31 @@ def test_consulta_recebe_403_na_rota_do_gestor(cliente, usuarios):
     assert "não tem acesso a esta página" in resposta.get_data(as_text=True)
 
 
-def test_gestor_abre_a_rota_do_gestor(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_gestor_abre_a_rota_do_gestor(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
     assert cliente.get("/so-gestor").get_data(as_text=True) == "conteúdo do gestor"
 
 
-def test_pagina_inicial_do_consulta_nao_mostra_o_que_ele_nao_pode_ver(cliente, usuarios):
-    _entrar(cliente, "consulta-teste")
-    pagina = cliente.get("/").get_data(as_text=True)
+def test_gerador_do_consulta_nao_mostra_o_que_ele_nao_pode_ver(cliente, usuarios, entrar):
+    entrar(cliente, "consulta-teste")
+    pagina = cliente.get("/relatorios/").get_data(as_text=True)
 
-    assert "perguntas 1, 2 e 4 a 8" in pagina
-    assert "pergunta 3" not in pagina and "ausências" not in pagina and "CSV" not in pagina
-
-
-def test_pagina_inicial_do_gestor_mostra_tudo(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
-    pagina = cliente.get("/").get_data(as_text=True)
-    assert "pergunta 3" in pagina and "ausências" in pagina and "CSV" in pagina
+    assert 'value="producao"' in pagina
+    assert 'value="atencao"' not in pagina  # o assunto nem aparece no formulário
+    assert "não vê os pontos de atenção" in pagina
 
 
-def test_usuario_apagado_perde_o_acesso_na_hora(cliente, usuarios, banco):
-    _entrar(cliente, "chefe-teste")
+def test_gerador_do_gestor_mostra_tudo(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
+    pagina = cliente.get("/relatorios/").get_data(as_text=True)
+    assert 'value="atencao"' in pagina and "não vê os pontos de atenção" not in pagina
+
+
+def test_usuario_apagado_perde_o_acesso_na_hora(cliente, usuarios, banco, entrar):
+    entrar(cliente, "chefe-teste")
     banco(lambda sessao: sessao.execute(delete(Usuario).where(Usuario.login == "chefe-teste")))
 
-    assert cliente.get("/").status_code == 302
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 302
 
 
 # --- Sessão ---
@@ -179,44 +153,44 @@ def _envelhecer_a_sessao(cliente, minutos):
         sessao[CHAVE_ULTIMO_ACESSO] -= minutos * 60
 
 
-def test_sessao_parada_por_mais_de_30_minutos_expira(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_sessao_parada_por_mais_de_30_minutos_expira(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
     _envelhecer_a_sessao(cliente, 31)
 
-    resposta = cliente.get("/")
+    resposta = cliente.get(PAGINA_PROTEGIDA)
 
-    assert resposta.headers["Location"] == "/entrar?proxima=/&motivo=expirou"
+    assert resposta.headers["Location"] == "/entrar?proxima=/relatorios/&motivo=expirou"
     assert "Sua sessão expirou" in cliente.get("/entrar?motivo=expirou").get_data(as_text=True)
-    assert cliente.get("/").status_code == 302  # a sessão foi encerrada de vez
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 302  # a sessão foi encerrada de vez
 
 
-def test_cada_acesso_renova_o_prazo_da_sessao(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_cada_acesso_renova_o_prazo_da_sessao(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
     _envelhecer_a_sessao(cliente, 29)
 
-    assert cliente.get("/").status_code == 200
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 200
     with cliente.session_transaction() as sessao:
         parado = datetime.now(timezone.utc).timestamp() - sessao[CHAVE_ULTIMO_ACESSO]
     assert parado < 60  # o relógio voltou a contar do zero
 
 
-def test_sair_encerra_a_sessao(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_sair_encerra_a_sessao(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
 
     resposta = cliente.post("/sair")
 
     assert resposta.headers["Location"] == "/entrar?motivo=saiu"
-    assert cliente.get("/").status_code == 302
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 302
 
 
-def test_sair_nao_aceita_get(cliente, usuarios):
-    _entrar(cliente, "chefe-teste")
+def test_sair_nao_aceita_get(cliente, usuarios, entrar):
+    entrar(cliente, "chefe-teste")
     assert cliente.get("/sair").status_code == 405
-    assert cliente.get("/").status_code == 200  # um link não derruba a sessão
+    assert cliente.get(PAGINA_PROTEGIDA).status_code == 200  # um link não derruba a sessão
 
 
-def test_cookie_de_sessao_e_httponly_e_samesite_lax(cliente, usuarios):
-    cookie = _entrar(cliente, "chefe-teste").headers["Set-Cookie"]
+def test_cookie_de_sessao_e_httponly_e_samesite_lax(cliente, usuarios, entrar):
+    cookie = entrar(cliente, "chefe-teste").headers["Set-Cookie"]
     assert "HttpOnly" in cookie and "SameSite=Lax" in cookie
     assert "Secure" not in cookie  # no computador local o acesso é por HTTP
 
@@ -228,11 +202,11 @@ def test_em_producao_o_cookie_so_trafega_por_https(banco_teste_migrado):
 
 # --- Bloqueio ---
 
-def test_quinta_senha_errada_bloqueia_ate_a_senha_certa(cliente, usuarios, banco):
+def test_quinta_senha_errada_bloqueia_ate_a_senha_certa(cliente, usuarios, banco, entrar):
     for _ in range(P.TENTATIVAS_ANTES_DO_BLOQUEIO):
-        _entrar(cliente, "chefe-teste", "errada123")
+        entrar(cliente, "chefe-teste", "errada123")
 
-    resposta = _entrar(cliente, "chefe-teste")
+    resposta = entrar(cliente, "chefe-teste")
 
     assert "Usuário ou senha inválidos." in resposta.get_data(as_text=True)
     bloqueado_ate = banco(lambda s: s.scalar(select(Usuario.bloqueado_ate).where(Usuario.login == "chefe-teste")))
@@ -254,18 +228,18 @@ def test_respostas_tem_cabecalhos_de_seguranca(cliente, usuarios):
     assert cabecalhos["Cache-Control"] == "no-store"
 
 
-def test_formulario_de_entrada_e_acessivel(cliente, usuarios):
+def test_formulario_de_entrada_e_acessivel(cliente, usuarios, entrar):
     pagina = cliente.get("/entrar").get_data(as_text=True)
     assert '<html lang="pt-BR">' in pagina
     assert '<label for="login">' in pagina and 'id="login"' in pagina
     assert '<label for="senha">' in pagina and 'id="senha"' in pagina
     assert 'autocomplete="current-password"' in pagina
 
-    erro = _entrar(cliente, "ninguem", "errada123").get_data(as_text=True)
+    erro = entrar(cliente, "ninguem", "errada123").get_data(as_text=True)
     assert 'role="alert"' in erro and 'aria-invalid="true"' in erro
 
 
-def test_login_digitado_volta_escapado_no_formulario(cliente, usuarios):
-    pagina = _entrar(cliente, '"><script>alert(1)</script>', "errada123").get_data(as_text=True)
+def test_login_digitado_volta_escapado_no_formulario(cliente, usuarios, entrar):
+    pagina = entrar(cliente, '"><script>alert(1)</script>', "errada123").get_data(as_text=True)
     assert "<script>alert(1)</script>" not in pagina
     assert "&lt;script&gt;" in pagina

@@ -14,10 +14,13 @@ Ordem de aplicação (ADR-0011):
   2. Descartes de registros inteiros . RN-003, RN-004, RN-005
   3. Representantes e redundantes .... RN-018 (refinada pela ADR-0014: P1 e P2)
   4. Campos ........................... RN-020 (hora), RN-019 (buscador), RN-022 (área), RN-023 (responsável)
-  5. Sinalizações de fluxo ............ RN-010, RN-013, RN-014, RN-015, RN-016, RN-017
+  5. Sinalizações de fluxo ............ RN-010, RN-013, RN-014, RN-015, RN-016, RN-025, RN-017
 
 A RN-021 (ADR-0012) insere a RED ausente logo após o passo 3, para que os passos
 seguintes já encontrem o fluxo da ficha completo.
+
+As tentativas e o encerramento de cada ficha (RN-015 e RN-025) vêm de percurso.py
+(ADR-0023), o mesmo cálculo da tela Fichas, dos alertas e dos indicadores.
 
 Este módulo não conhece o Flask nem o banco: recebe dados e devolve dados.
 Por isso cada regra pode ser testada isoladamente (tests/unitarios/test_tratamento.py).
@@ -28,6 +31,7 @@ from datetime import date, datetime, time, timedelta
 
 from backend.config import parametros as P
 from backend.services.leitura_csv import Cadastro
+from backend.services.percurso import ACHOU, MOTIVOS, POR_ACHADO, percurso
 from backend.validators.csv_schemas import LancamentoEntrada
 
 # Ações que fazem um lançamento VÁLIDO ser "sinalizado" (merece análise).
@@ -490,23 +494,20 @@ def _rn014_prioridade(fichas) -> dict[str, str]:
     return prioridades
 
 
-def dias_de_busca(ls) -> list[date]:
-    """Regra 5 do dicionário: cada dia com evento de busca válido (RED, REC ou DEV) é uma tentativa."""
-    return sorted({l.data for l in ls if not l.descartado and l.codigo in P.ETAPAS_DE_BUSCA})
-
-
 def _rn015_per(fichas, cad: Cadastro) -> None:
+    """As tentativas até o PER são as do percurso da ficha (regra 5; ADR-0023)."""
     for ficha, ls in fichas.items():
+        tentativas = percurso(ficha, ls).tentativas
         for per in (l for l in ls if l.codigo == P.PER):
-            dias = [d for d in dias_de_busca(ls) if d <= per.data]
+            dias = [t for t in tentativas if t.data <= per.data]
             motivos = []
             if len(dias) < P.TENTATIVAS_PARA_PER:
                 motivos.append(f"{len(dias)} de {P.TENTATIVAS_PARA_PER} tentativas exigidas")
             if dias:
                 ultimo = dias[-1]
-                quem = {l.buscador_creditado for l in ls if l.data == ultimo and l.codigo in P.ETAPAS_DE_BUSCA}
-                if not any(cad.colaboradores[q].funcao == P.FUNCAO_LIDER for q in quem if q in cad.colaboradores):
-                    motivos.append(f"a última tentativa ({ultimo:%d/%m/%Y}) não foi feita por um líder")
+                if not any(cad.colaboradores[q].funcao == P.FUNCAO_LIDER
+                           for q in ultimo.buscadores if q in cad.colaboradores):
+                    motivos.append(f"a última tentativa ({ultimo.data:%d/%m/%Y}) não foi feita por um líder")
             if motivos:
                 per.registrar("RN-015", "sinalizado", "Não localizado registrado antes do previsto: " + "; ".join(motivos))
 
@@ -521,6 +522,27 @@ def _rn016_rec_conforme_repetido(fichas) -> None:
                 if r.data != primeiro.data:
                     r.registrar("RN-016", "sinalizado", f"Processo já encontrado em {primeiro.data:%d/%m/%Y} "
                                                         f"(linha {primeiro.linha}); vale o primeiro")
+
+
+def _rn025_busca_apos_encerramento(fichas) -> None:
+    """
+    ADR-0023: a busca (RED, REC ou DEV) registrada num dia depois do encerramento da ficha
+    (encontrada, última tentativa sem localização ou PER) não conta como tentativa e não
+    devolve a ficha para a fila. Ela é sinalizada: o evento continua valendo para a produção
+    de quem buscou. Exceção: o REC conforme depois de um encerramento sem localização torna a
+    ficha encontrada (regra 7). O encerramento é o de percurso.py, o mesmo das telas.
+    """
+    for ficha, ls in fichas.items():
+        p = percurso(ficha, ls)
+        for dia in p.buscas_apos_encerramento:
+            antes = p.encerramento_antes_de(dia.data)
+            descricao = (f"Busca em {dia.data:%d/%m/%Y}, depois do encerramento da ficha em {antes.data:%d/%m/%Y} "
+                         f"({MOTIVOS[antes.motivo]}): não conta como tentativa e não devolve a ficha para a fila")
+            if dia.resultado == ACHOU and antes.motivo != POR_ACHADO:
+                descricao += "; o REC conforme vale, e a ficha passa a ser encontrada (regra 7)"
+            for l in ls:
+                if l.data == dia.data and l.codigo in P.ETAPAS_DE_BUSCA:
+                    l.registrar("RN-025", "sinalizado", descricao)
 
 
 def _rn017_funcao(lancs, cad: Cadastro) -> None:
@@ -589,6 +611,7 @@ def tratar(entradas: list[LancamentoEntrada], cadastro: Cadastro, periodo: Perio
     prioridades = _rn014_prioridade(fichas)
     _rn015_per(fichas, cadastro)
     _rn016_rec_conforme_repetido(fichas)
+    _rn025_busca_apos_encerramento(fichas)                           # ADR-0023
     _rn017_funcao(lancs, cadastro)
 
     # Fichas que só aparecem em registros descartados também existem (para a chave estrangeira).

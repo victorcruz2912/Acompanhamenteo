@@ -17,7 +17,7 @@ Regras comuns (ADR-0015):
 
 Perguntas e funções:
     1 produção por pessoa, dia, semana e tipo ... producao()
-    2 semana 2 x semana 1 ........................ comparar()
+    2 semana 2 x semana 1 ........................ comparar() e evolucao() (semana a semana)
     4 qualidade da base .......................... qualidade()
     5 e 6 jornada registrada e horas por tipo .... jornada()
     7 dias sem lançamento e sem ausência ......... dias_sem_registro()
@@ -412,7 +412,7 @@ class Solicitacoes:
     data_de_corte: datetime            # fim do período: a situação é calculada neste momento
     atendidas: int                     # encontradas no período (REC conforme, regra 7)
     atendidas_comunicadas: int         # das atendidas, quantas já têm COM
-    nao_atendidas: int                 # registradas como não localizadas (PER) no período
+    nao_atendidas: int                 # encerradas sem localização no período: última tentativa ou PER (ADR-0023)
     em_aberto: int                     # sem REC conforme nem PER até o fim do período
     tempo_medio_encontradas_h: float | None
     encontradas_com_tempo: int         # as demais têm tempo indeterminado (REC sem hora)
@@ -432,21 +432,18 @@ def _media_em_horas(intervalos: list[tuple[datetime, datetime]]) -> float | None
 def solicitacoes(base: BaseTratada, periodo: Periodo) -> Solicitacoes:
     """
     A situação de cada ficha é calculada no FIM do período escolhido (modelo de dados,
-    decisão 5): só entram lançamentos até essa data. Fichas encontradas ou dadas como não
-    localizadas antes do início do período já tinham sido resolvidas e não entram.
+    decisão 5): só entram lançamentos até essa data. Fichas encontradas ou encerradas sem
+    localização antes do início do período já tinham sido resolvidas e não entram.
+    Não atendida (ADR-0023): encerrada sem localização no período, na última tentativa sem
+    REC conforme ou pelo PER, o que vier primeiro (percurso.py).
     """
     ate_o_fim = [l for l in base.tratamento.lancamentos if l.data is not None and l.data <= periodo.fim]
     existentes = {l.id_ficha for l in ate_o_fim if not l.descartado}
     resumos = resumir_fichas(ate_o_fim, {f: base.tratamento.prioridades[f] for f in existentes}, periodo)
 
-    primeira_per: dict[str, date] = {}
-    for l in ate_o_fim:
-        if not l.descartado and l.codigo == P.PER:
-            primeira_per[l.id_ficha] = min(primeira_per.get(l.id_ficha, l.data), l.data)
-
     atendidas = [r for r in resumos.values() if r.situacao == ENCONTRADA and r.data_achado >= periodo.inicio]
     nao_atendidas = [r for r in resumos.values()
-                     if r.situacao == NAO_LOCALIZADA and primeira_per[r.id_ficha] >= periodo.inicio]
+                     if r.situacao == NAO_LOCALIZADA and r.encerrada_em >= periodo.inicio]
     em_aberto = [r for r in resumos.values() if r.situacao == EM_ABERTO]
 
     # Tempo exato de cada ficha: da 1ª RED ao REC conforme (encontradas) ou ao corte (em aberto, ADR-0010).
@@ -478,3 +475,33 @@ def semanas_padrao(periodo: Periodo) -> tuple[Periodo, Periodo] | None:
     if inicio_2 > periodo.fim:
         return None
     return Periodo(periodo.inicio, fim_1), Periodo(inicio_2, min(inicio_2 + timedelta(days=6), periodo.fim))
+
+
+def semanas_do_periodo(periodo: Periodo) -> list[Periodo]:
+    """
+    As semanas (segunda a domingo) do período, cortadas nas pontas: um período que começa
+    numa quarta tem a semana 1 de quarta a domingo.
+    """
+    semanas, inicio = [], periodo.inicio
+    while inicio <= periodo.fim:
+        fim = min(segunda_feira(inicio) + timedelta(days=6), periodo.fim)
+        semanas.append(Periodo(inicio, fim))
+        inicio = fim + timedelta(days=1)
+    return semanas
+
+
+@dataclass
+class Evolucao:
+    periodo: Periodo
+    semanas: list[Periodo]
+    comparacoes: list[Comparacao]   # semana 1 x 2, semana 2 x 3...; vazia se há uma semana só
+
+
+def evolucao(base: BaseTratada, periodo: Periodo, atividade: str | None = None) -> Evolucao:
+    """
+    Evolução semana a semana (pergunta 2, ADR-0019): cada semana do período é comparada com a
+    anterior, com a mesma conta de comparar(). Com as duas semanas da base, é a semana 2 x semana 1.
+    """
+    semanas = semanas_do_periodo(periodo)
+    return Evolucao(periodo, semanas, [comparar(base, anterior, semana, atividade)
+                                       for anterior, semana in zip(semanas, semanas[1:])])

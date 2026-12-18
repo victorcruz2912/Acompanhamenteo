@@ -96,15 +96,31 @@ alembic upgrade head
 python -m database.seeds.importar
 ```
 
-Lê os 4 CSVs de `database/dados/`, aplica o tratamento dos dados e grava no banco.
-Ao final, mostra um resumo: lançamentos descartados e sinalizados, situação das fichas
-e a verificação de coerência. Para importar outra base com a mesma estrutura:
+Lê os 4 CSVs de `database/dados/` (a base padrão do sistema, parâmetro `PASTA_DAS_BASES`),
+aplica o tratamento dos dados e grava no banco. Ao final, mostra um resumo: lançamentos
+descartados e sinalizados, situação das fichas e a verificação de coerência.
 
-```powershell
-python -m database.seeds.importar --pasta C:\caminho\da\outra\base
-```
+Para importar **outra base** com a mesma estrutura, há três jeitos
+([ADR-0024](docs/adr/0024-bases-e-qualidade-dos-dados-na-tela.md)). Todos substituem a base
+inteira:
+
+1. pelo comando, indicando a pasta:
+
+   ```powershell
+   python -m database.seeds.importar --pasta C:\caminho\da\outra\base
+   ```
+
+2. pela tela **Bases** (perfil Gestor): salve os 4 CSVs numa subpasta de `database/dados/` e clique
+   em "Usar esta base";
+3. pela tela **Bases**, enviando os 4 arquivos.
 
 O período é inferido dos dados. Para informá-lo: `--inicio 2026-03-02 --fim 2026-03-15`.
+
+O projeto traz uma **base de teste**, em `database/dados/base-de-teste/`: outra equipe, 3 semanas
+e 32 inconsistências plantadas, com o resultado esperado no `LEIAME.md` da pasta. Para usá-la:
+`python -m database.seeds.importar --pasta database/dados/base-de-teste`, ou "Usar esta base" na
+tela Bases. Para gerá-la de novo: `python -m database.seeds.gerar_base_de_teste` (o resultado é
+sempre o mesmo).
 
 ### 7. Criar os usuários
 
@@ -118,7 +134,7 @@ Cria os dois usuários do `.env`, gravando no banco só o hash da senha
 | Perfil | Vê |
 |---|---|
 | Gestor (`GESTOR_LOGIN`) | Tudo, inclusive o alerta da pergunta 3, o tipo das ausências e a exportação |
-| Consulta (`CONSULTA_LOGIN`) | Os indicadores das perguntas 1, 2 e 4 a 8 |
+| Consulta (`CONSULTA_LOGIN`) | Os indicadores das perguntas 1, 2 e 4 a 8 e os alertas de fichas |
 
 Depois disso, as senhas podem ser apagadas do `.env`. Para trocar uma senha (ou desbloquear um
 usuário depois de 5 senhas erradas), mude-a no `.env` e rode o comando de novo.
@@ -147,6 +163,44 @@ Se aparecer `"banco": "indisponivel"`, confira se o serviço do PostgreSQL está
 rodando e se a senha no `.env` está correta.
 
 Depois, abra <http://127.0.0.1:5000/> e entre com um dos usuários criados no passo 7.
+O menu tem seis telas ([ADR-0021](docs/adr/0021-cinco-telas-e-painel-de-produtividade.md) e
+[ADR-0024](docs/adr/0024-bases-e-qualidade-dos-dados-na-tela.md)):
+
+| Tela | O que mostra |
+|---|---|
+| **Acompanhar produtividade** (página inicial) | O painel do período (atalhos: período todo, última semana, último dia, ou outras datas): fichas encontradas por dia, fichas **ainda em busca** (pendências), em qual busca as fichas foram encontradas, resultado por área e as buscas de cada pessoa. Para o Gestor, também quem está fora do padrão dos colegas |
+| **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro |
+| **Fichas** | Cada ficha com a prioridade, a situação (encontrada, pendente ou não encontrada), as tentativas (a data, quem buscou e o resultado de cada uma), a data da distribuição, quando foi encontrada e quem a encontrou; abas e busca pelo número. Com o filtro **Dia**: as fichas daquele dia, a situação de cada uma no fim do dia e os **alertas do dia**, do mais grave para o menos grave ([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)) |
+| **Qualidade dos dados** | O que o tratamento fez com a planilha da base em uso: o resumo, cada regra com o que veio e o que o sistema fez, e cada registro tratado (a linha da planilha, a ficha, o valor que veio e o valor usado, o motivo), em abas: problemas, descartados, sinalizados, corrigidos e situações válidas. Para o Gestor, o CSV com todos os registros |
+| **Relatório** | O gerador do relatório de rotina: escolha os filtros e os assuntos e clique em **Gerar relatório** |
+| **Bases** (só o Gestor) | Quantas bases o sistema tem, qual está em uso e qual é a padrão (o parâmetro `PASTA_DAS_BASES`); "Usar esta base" troca a base em uso, e o envio dos 4 CSVs também. As duas formas **substituem a base** e mostram o resumo do tratamento (o mesmo que o passo 6) |
+
+Nas telas, os números aparecem simplificados (sem casas desnecessárias); o relatório e o CSV
+mantêm as casas completas. O tema escuro e o tamanho da letra ficam nos botões do topo.
+
+O **sino** no topo de todas as telas mostra os alertas de fichas urgentes e de atenção do último
+dia da base, com o link para todos os alertas do dia
+([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)). Para o Gestor, ele também avisa
+quem está abaixo do padrão dos colegas no período todo da base, com os números, o link para a
+pessoa e o link para o cálculo ([ADR-0022](docs/adr/0022-sino-de-alertas-e-cartao-de-buscas.md)).
+
+- **impressão:** toda tela imprime sem o menu e sem os formulários (Ctrl+P); no Relatório, há o
+  botão "Imprimir ou salvar em PDF";
+- **CSV** (só o perfil Gestor): um link em cada tabela do Relatório, com os filtros aplicados,
+  pronto para o Excel em português.
+
+Onde está a resposta de cada pergunta do desafio:
+
+| Pergunta | Onde |
+|---|---|
+| 1 | Relatório → Produção por pessoa, dia, semana e tipo de atividade; também em Operadores |
+| 2 | Relatório → Evolução semana a semana (com a base inteira: semana 2 × semana 1); no painel, "Última semana" |
+| 3 | Relatório → Pontos de atenção; também em Acompanhar produtividade e em Operadores (só o Gestor) |
+| 4 | Tela Qualidade dos dados (registro por registro); Relatório → Qualidade dos dados (vem desmarcado: marque para ver); e o resumo na tela Bases, depois de importar |
+| 5 e 6 | Relatório → Tempo em busca e distribuição da jornada; o % da jornada também no painel e em Operadores |
+| 7 | Relatório → Dias sem lançamento e sem ausência; também no painel e em Operadores |
+| 8 | Relatório → Solicitações atendidas e não atendidas; no painel (encontradas e ainda em busca) e em Fichas |
+
 Toda página, menos `/entrar` e `/saude`, exige login. A sessão expira depois de 30 minutos
 sem uso, e 5 senhas erradas seguidas bloqueiam o usuário por 15 minutos.
 
@@ -169,8 +223,8 @@ routes → controllers → services → repositories → PostgreSQL
 | `backend/repositories/` | Único ponto de acesso ao banco |
 | `backend/models/` | Tabelas (SQLAlchemy) |
 | `backend/validators/` | Validação da entrada (Pydantic) |
-| `database/` | Script de criação do banco, migrations e dados fictícios |
-| `frontend/` | Páginas HTML, CSS e JavaScript |
+| `database/` | Script de criação do banco, migrations, as bases (`dados/`: a fornecida e a de teste) e os comandos de importação, de usuários e o gerador da base de teste (`seeds/`) |
+| `frontend/` | Páginas (modelos Jinja em `paginas/`), estilo da tela e da impressão (`css/`) e o botão de imprimir (`javascript/`) |
 | `tests/` | Testes unitários, de integração e de rotas |
 | `docs/` | ADRs, Metas e demais documentos |
 
@@ -181,7 +235,9 @@ routes → controllers → services → repositories → PostgreSQL
 | `alembic upgrade head` | Aplica as migrations pendentes |
 | `alembic revision --autogenerate -m "descricao"` | Gera uma migration a partir dos modelos (sempre revisar) |
 | `alembic current` | Mostra em qual migration o banco está |
-| `python -m database.seeds.importar` | Importa a base (substitui a anterior) |
+| `python -m database.seeds.importar` | Importa a base padrão, `database/dados` (substitui a anterior) |
+| `python -m database.seeds.importar --pasta database/dados/base-de-teste` | Importa a base de teste |
+| `python -m database.seeds.gerar_base_de_teste` | Gera de novo a base de teste (sempre os mesmos arquivos) |
 | `python -m database.seeds.criar_usuarios` | Cria os usuários do `.env` (ou redefine a senha e desbloqueia) |
 | `python -m pytest` | Roda todos os testes |
 | `python -m backend.server.main` | Sobe a aplicação em modo de desenvolvimento |

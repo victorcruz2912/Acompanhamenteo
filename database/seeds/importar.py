@@ -3,9 +3,11 @@ importar.py: carrega uma base (os 4 CSVs) no banco, aplicando o tratamento.
 
 Uso (na raiz do projeto, com o ambiente virtual ativo):
     python -m database.seeds.importar
-    python -m database.seeds.importar --pasta C:\\caminho\\da\\outra\\base
+    python -m database.seeds.importar --pasta database/dados/base-de-teste
     python -m database.seeds.importar --inicio 2026-03-02 --fim 2026-03-15
 
+Sem --pasta, carrega a base padrão do sistema (parametros.PASTA_DAS_BASES: database/dados).
+A base de teste fica em database/dados/base-de-teste (ADR-0024).
 Sem --inicio/--fim, o período é inferido dos dados (premissa documentada em
 docs/regras-de-negocio.md). A importação SUBSTITUI a base anterior.
 """
@@ -14,6 +16,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from backend.config import parametros as P
 from backend.config.ambiente import carregar_configuracao
 from backend.config.banco import criar_engine, criar_fabrica_de_sessoes
 from backend.repositories.importacao_repository import ImportacaoRepository
@@ -21,7 +24,7 @@ from backend.services.importacao_service import ImportacaoService
 from backend.services.leitura_csv import ErroDeImportacao
 from backend.services.tratamento import Periodo
 
-PASTA_PADRAO = Path(__file__).resolve().parents[1] / "dados"
+PASTA_PADRAO = P.PASTA_DAS_BASES  # a base padrão do sistema (ADR-0024)
 
 
 def main() -> int:

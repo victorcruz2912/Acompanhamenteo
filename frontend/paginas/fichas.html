@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Fichas{% endblock %}
+{% block conteudo %}
+  {# Duas visões (ADR-0023): sem dia, a situação no fim da base; com dia, as fichas daquele dia
+     e os alertas dele. As três datas ficam em colunas separadas: distribuição, tentativa e achado. #}
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Fichas{% if tela and tela.dia %} <span class="dia-escolhido">{{ tela.dia }}</span>{% endif %}</h1>
+      <p class="subtitulo">{% if tela %}{{ tela.referencia }}{% else %}A situação de cada ficha, as tentativas e quem a encontrou.{% endif %}</p>
+    </div>
+    <form class="pesquisa" method="get" action="{{ url_for('acompanhamento.fichas') }}" role="search" aria-label="Filtrar as fichas">
+      {% if args.get('situacao') %}<input type="hidden" name="situacao" value="{{ args.get('situacao') }}">{% endif %}
+      <label for="dia" class="visualmente-oculto">Dia</label>
+      <span class="campo-dia">{{ icone('calendario') }}<select id="dia" name="dia">
+        <option value="">Fim da base (todos os dias)</option>
+        {% for o in opcoes_de_dia %}<option value="{{ o.valor }}"{% if o.atual %} selected{% endif %}>{{ o.texto }}</option>{% endfor %}
+      </select></span>
+      <label for="busca" class="visualmente-oculto">Número da ficha</label>
+      <span class="campo-pesquisa">{{ icone('lupa') }}<input type="search" id="busca" name="busca" value="{{ args.get('busca', '') }}" placeholder="Número da ficha" maxlength="30" autocomplete="off"></span>
+      <button type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  {{ m.erros(erro, sem_base) }}
+
+  {% if tela %}
+    {% if tela.aviso %}<p class="aviso" role="status">{{ icone('info') }}<span>{{ tela.aviso }}</span></p>{% endif %}
+
+    {% if tela.dia %}
+      <section aria-labelledby="titulo-resumo-do-dia" class="resumo-do-dia">
+        <h2 id="titulo-resumo-do-dia" class="visualmente-oculto">Resumo do dia</h2>
+        {{ m.destaques(tela.resumo) }}
+      </section>
+      {{ m.alertas_do_dia(tela.alertas) }}
+    {% elif tela.alertas %}
+      {% set q = tela.alertas %}
+      <p class="aviso-alertas{% if q.principais %} com-alerta{% endif %}">{{ icone('sino') }}<span>Alertas do último dia da base ({{ q.dia }}): {{ q.contagem }}. <a href="{{ url_for('acompanhamento.fichas', dia=q.valor_do_dia, _anchor='alertas') }}">Ver os alertas do dia</a></span></p>
+    {% endif %}
+
+    <nav class="abas" aria-label="Situação das fichas">
+      <ul>
+        {% for aba in tela.abas %}
+          <li><a href="{{ url_for('acompanhamento.fichas', situacao=aba.filtro, busca=args.get('busca'), dia=args.get('dia')) }}"{% if aba.atual %} aria-current="page"{% endif %}>{{ aba.rotulo }} <span class="contagem">{{ aba.quantidade }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <section class="cartao lista" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista" class="visualmente-oculto">Lista de fichas</h2>
+      {% if tela.linhas %}
+        <table class="tabela-fichas">
+          {% if tela.dia %}
+            <caption class="visualmente-oculto">Fichas do dia {{ tela.dia }}: distribuição, tentativa do dia, quem buscou e a situação no fim do dia</caption>
+            <thead>
+              <tr><th scope="col">Ficha</th><th scope="col">Prioridade</th><th scope="col">Distribuída em</th><th scope="col">Tentativa do dia</th><th scope="col">Quem buscou</th><th scope="col">Situação no fim do dia</th><th scope="col">Encontrada em</th></tr>
+            </thead>
+            <tbody>
+              {% for f in tela.linhas %}
+                <tr>
+                  <th scope="row"><span class="numero-ficha">{{ f.id_ficha }}</span></th>
+                  <td data-rotulo="Prioridade">{{ m.prioridade(f) }}</td>
+                  <td data-rotulo="Distribuída em">{{ m.ou_traco(f.distribuida, 'sem registro de distribuição') }}</td>
+                  <td data-rotulo="Tentativa do dia">{{ f.tentativa_do_dia }}{% if f.resultado_do_dia %}<span class="detalhe-selo">{{ f.resultado_do_dia }}</span>{% endif %}</td>
+                  <td data-rotulo="Quem buscou">{{ m.ou_traco(f.quem_buscou, 'ninguém buscou no dia') }}</td>
+                  <td class="celula-situacao">{{ m.selo_da_ficha(f) }}</td>
+                  <td data-rotulo="Encontrada em">{{ m.ou_traco(f.quando, 'não se aplica') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          {% else %}
+            <caption class="visualmente-oculto">Fichas: prioridade, situação, tentativas, distribuição, quando foram encontradas e por quem</caption>
+            <thead>
+              <tr><th scope="col">Ficha</th><th scope="col">Prioridade</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col">Distribuída em</th><th scope="col">Encontrada em</th><th scope="col">Quem encontrou</th></tr>
+            </thead>
+            <tbody>
+              {% for f in tela.linhas %}
+                <tr>
+                  <th scope="row"><span class="numero-ficha">{{ f.id_ficha }}</span></th>
+                  <td data-rotulo="Prioridade">{{ m.prioridade(f) }}</td>
+                  <td class="celula-situacao">{{ m.selo_da_ficha(f) }}</td>
+                  <td data-rotulo="Tentativas">{{ m.tentativas_da_ficha(f) }}</td>
+                  <td data-rotulo="Distribuída em">{{ m.ou_traco(f.distribuida, 'sem registro de distribuição') }}</td>
+                  <td data-rotulo="Encontrada em">{{ m.ou_traco(f.quando, 'não se aplica') }}</td>
+                  <td data-rotulo="Quem encontrou">{% if f.quem_id %}<a href="{{ url_for('acompanhamento.operadores', pessoa=f.quem_id) }}">{{ f.quem }}</a>{% else %}{{ m.ou_traco(f.quem, 'não se aplica') }}{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          {% endif %}
+        </table>
+      {% else %}
+        <p class="sem-resultado">Nenhuma ficha {% if args.get('busca') %}com esse número{% else %}nesta visão{% endif %}{% if args.get('situacao') %} nesta aba{% endif %}{% if tela.dia %} neste dia{% endif %}.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{% if gerado %}Relatório de {{ gerado.periodo }}{% else %}Gerar relatório{% endif %}{% endblock %}
+{% block conteudo %}
+  <div class="cabecalho-da-pagina intro">
+    <div>
+      <h1>Relatório de produtividade</h1>
+      <p class="subtitulo">Escolha os filtros, marque os assuntos e clique em <strong>Gerar relatório</strong>.</p>
+    </div>
+  </div>
+  <p class="explicacao intro">Os números apoiam a decisão, mas não a substituem: cada assunto explica como foi calculado e o que fica de fora.</p>
+
+  {{ m.formulario(opcoes, args, secoes, marcadas, url_for('relatorios.gerar')) }}
+
+  {% if not pode('ver_disparidade') %}
+    <p class="nota intro">O perfil {{ usuario.nome_do_perfil }} não vê os pontos de atenção sobre pessoas, o tipo das ausências nem a exportação em CSV, porque são dados mais sensíveis.</p>
+  {% endif %}
+
+  <div id="resultado" class="resultado-relatorio">{# o formulário leva até aqui #}
+  {% if erro %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></p>{% endif %}
+  {% if sem_base %}<p class="erro" role="alert">{{ icone('alerta') }}<span>Ainda não há dados para mostrar. {{ sem_base }}</span></p>{% endif %}
+
+  {% if gerado %}
+    <article class="relatorio" id="relatorio" aria-labelledby="titulo-relatorio">
+      <h2 id="titulo-relatorio" class="titulo-relatorio">Relatório gerado</h2>
+      <dl class="cabecalho">
+        <div><dt>Período</dt><dd>{{ gerado.periodo }}</dd></div>
+        {% for rotulo, valor in gerado.filtros %}<div><dt>{{ rotulo }}</dt><dd>{{ valor }}</dd></div>{% endfor %}
+        <div><dt>Emitido</dt><dd>{{ emitido_em | br('data_hora') }}, por {{ usuario.login }}</dd></div>
+      </dl>
+      <p class="acoes"><button type="button" data-imprimir hidden>Imprimir ou salvar em PDF</button></p>
+
+      {% if gerado.secoes | length > 1 %}
+        <nav class="sumario" aria-label="Assuntos deste relatório">
+          <ul>{% for r in gerado.secoes %}<li><a href="#secao-{{ r.secao.nome }}">{{ r.secao.titulo }}</a></li>{% endfor %}</ul>
+        </nav>
+      {% endif %}
+
+      {% for r in gerado.secoes %}
+        <section class="secao" id="secao-{{ r.secao.nome }}" aria-labelledby="titulo-{{ r.secao.nome }}">
+          <h2 id="titulo-{{ r.secao.nome }}">{{ r.secao.titulo }}</h2>
+          {% if r.periodo != gerado.periodo %}<p class="emissao">Período desta seção: <strong>{{ r.periodo }}</strong>.</p>{% endif %}
+          <p class="explicacao"><strong>Como é calculado:</strong> {{ r.secao.explicacao }}</p>
+          {{ m.conteudo(r, 3, args, pode_exportar) }}
+        </section>
+      {% endfor %}
+    </article>
+  {% endif %}
+  </div>
+{% endblock %}

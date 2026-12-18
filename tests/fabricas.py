@@ -82,3 +82,30 @@ class Linhas:
 
 def ocorrencias(lancamento, regra=None):
     return [o for o in lancamento.ocorrencias if regra is None or o.regra == regra]
+
+def base_de_acompanhamento() -> BaseTratada:
+    """
+    A base das telas de acompanhamento (test_acompanhamento.py e test_telas.py), com lançamentos
+    de 02/03 (segunda) a 05/03 (quinta). Quem registra é o líder L1:
+    - F1: B1 busca e encontra na segunda, das 08:30 às 10:00 (1,5 h), na Área 1;
+    - F2 (urgente, Área 2): B2 busca na segunda e devolve (DEV); B1 encontra na terça às 10:30
+      (de 02/03 08:30 a 03/03 10:30: 26 h);
+    - F3 (urgente, Área 1): começa na terça e fica em busca até o fim;
+    - F4 (Área 2): B2 busca na quarta, devolve, e o chefe CH registra PER (não localizada);
+    - F5 (Área 1): encontrada na quinta, das 08:30 às 10:00 (1,5 h), sem buscador identificado.
+    """
+    return (Linhas()
+            .add("2026-03-02", "08:30", "F1", "RED", "L1", "B1")
+            .add("2026-03-02", "10:00", "F1", "REC", "L1", "B1", resultado="conforme")
+            .add("2026-03-02", "08:30", "F2", "RED", "L1", "B2", area="Área 2", prioridade="URGENTE")
+            .add("2026-03-02", "11:00", "F2", "DEV", "L1", "B2", area="Área 2", prioridade="URGENTE")
+            .add("2026-03-03", "08:30", "F2", "RED", "L1", "B1", area="Área 2", prioridade="URGENTE")
+            .add("2026-03-03", "10:30", "F2", "REC", "L1", "B1", area="Área 2", resultado="conforme",
+                 prioridade="URGENTE")
+            .add("2026-03-03", "09:00", "F3", "RED", "L1", "B1", prioridade="URGENTE")
+            .add("2026-03-04", "08:30", "F4", "RED", "L1", "B2", area="Área 2")
+            .add("2026-03-04", "11:00", "F4", "DEV", "L1", "B2", area="Área 2")
+            .add("2026-03-04", "16:00", "F4", "PER", "CH")
+            .add("2026-03-05", "08:30", "F5", "RED", "L1", "")
+            .add("2026-03-05", "10:00", "F5", "REC", "L1", "", resultado="conforme")
+            .base())

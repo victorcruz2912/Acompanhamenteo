@@ -52,7 +52,7 @@ def _conta(repositorio):
 # --- Permissões ---
 
 def test_gestor_ve_tudo_e_consulta_so_os_indicadores_operacionais():
-    tudo = {acesso.VER_INDICADORES, acesso.VER_DISPARIDADE, acesso.VER_AUSENCIAS, acesso.EXPORTAR}
+    tudo = {acesso.VER_INDICADORES, acesso.VER_DISPARIDADE, acesso.VER_AUSENCIAS, acesso.EXPORTAR, acesso.IMPORTAR}
     assert {p for p in tudo if acesso.pode(P.PERFIL_GESTOR, p)} == tudo
     assert {p for p in tudo if acesso.pode(P.PERFIL_CONSULTA, p)} == {acesso.VER_INDICADORES}
 

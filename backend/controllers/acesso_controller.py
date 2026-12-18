@@ -24,7 +24,8 @@ AVISOS = {
 
 def _pagina_de_entrada(**dados):
     return render_template("entrar.html", tentativas=P.TENTATIVAS_ANTES_DO_BLOQUEIO,
-                           minutos=P.MINUTOS_DE_BLOQUEIO, **dados)
+                           minutos=P.MINUTOS_DE_BLOQUEIO,
+                           inatividade=P.MINUTOS_DE_INATIVIDADE, **dados)
 
 
 def entrar():
@@ -53,4 +54,5 @@ def sair():
 
 
 def inicio():
-    return render_template("inicio.html")
+    """A página inicial é Acompanhar produtividade (ADR-0021)."""
+    return redirect(url_for("acompanhamento.produtividade"))

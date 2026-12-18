@@ -10,7 +10,7 @@ Fica em server/ porque depende do Flask, como o sessao.py. O que ele faz:
      criada na Meta 07, já nasce protegida, mesmo que alguém esqueça de protegê-la.
 2. @exige_permissao("..."): protege as rotas que só um perfil pode ver (403 para os outros).
 3. Depois de cada resposta, acrescenta cabeçalhos de segurança (cabecalhos_de_seguranca).
-4. Deixa "usuario" e "pode(...)" disponíveis nas páginas, para o menu mostrar só o permitido.
+4. Deixa "usuario" e "pode(...)" disponíveis nas páginas, para as telas mostrarem só o permitido.
 
 A sessão do Flask é um cookie ASSINADO com a SECRET_KEY: o navegador consegue ler o
 conteúdo, mas não alterar (a assinatura deixaria de bater). Por isso ela guarda só o
@@ -90,14 +90,19 @@ def carregar_usuario():
     return None
 
 
+def verificar_permissao(permissao: str) -> None:
+    """Interrompe a requisição com 403 se quem está logado não tem a permissão."""
+    usuario = g.get("usuario")
+    if usuario is None or not acesso.pode(usuario.perfil, permissao):
+        abort(HTTP_PROIBIDO)
+
+
 def exige_permissao(permissao: str):
     """Decorador: a rota só abre para os perfis que têm esta permissão."""
     def decorador(view):
         @wraps(view)
         def protegida(*args, **kwargs):
-            usuario = g.get("usuario")
-            if usuario is None or not acesso.pode(usuario.perfil, permissao):
-                abort(HTTP_PROIBIDO)
+            verificar_permissao(permissao)
             return view(*args, **kwargs)
         return protegida
     return decorador

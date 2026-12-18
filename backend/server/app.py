@@ -11,7 +11,7 @@ Passos:
   3. conecta ao banco e guarda a fábrica de sessões;
   4. registra o fechamento automático da sessão ao fim de cada requisição;
   5. configura o cookie de sessão e o controle de acesso (ADR-0018);
-  6. registra as rotas (Blueprints).
+  6. registra as rotas (Blueprints): relatórios (ADR-0019), painéis e importação (ADR-0020).
 
 Cookie de sessão (ADR-0018):
 - HttpOnly: um script na página não consegue ler o cookie;
@@ -27,10 +27,17 @@ from flask import Flask
 
 from backend.config.ambiente import Configuracao, carregar_configuracao
 from backend.config.banco import criar_engine, criar_fabrica_de_sessoes
-from backend.config.parametros import MINUTOS_DE_INATIVIDADE
+from backend.config.parametros import MINUTOS_DE_INATIVIDADE, TAMANHO_MAXIMO_DO_ENVIO_MB
+from backend.controllers.apoio import CHAVE_REPOSITORIO_DE_INDICADORES
+from backend.controllers.importacao_controller import CHAVE_REPOSITORIO_DE_IMPORTACAO
+from backend.repositories.importacao_repository import ImportacaoRepository
+from backend.repositories.indicadores_repository import IndicadoresRepository
 from backend.routes.acesso_routes import acesso_bp
+from backend.routes.acompanhamento_routes import acompanhamento_bp
+from backend.routes.relatorios_routes import relatorios_bp
 from backend.routes.saude_routes import saude_bp
 from backend.server.acesso import registrar_controle_de_acesso
+from backend.server.paginas import registrar_paginas
 from backend.server.sessao import CHAVE_FABRICA, fechar_sessao
 
 RAIZ_DO_PROJETO = Path(__file__).resolve().parents[2]
@@ -53,14 +60,20 @@ def create_app(configuracao: Configuracao | None = None) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=configuracao.ambiente == "producao",
         PERMANENT_SESSION_LIFETIME=timedelta(minutes=MINUTOS_DE_INATIVIDADE),
+        MAX_CONTENT_LENGTH=TAMANHO_MAXIMO_DO_ENVIO_MB * 1024 * 1024,  # envio de arquivos (ADR-0020)
     )
 
     engine = criar_engine(configuracao.database_url)
     app.extensions[CHAVE_FABRICA] = criar_fabrica_de_sessoes(engine)
     app.teardown_appcontext(fechar_sessao)
+    app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = IndicadoresRepository  # trocável nos testes
+    app.extensions[CHAVE_REPOSITORIO_DE_IMPORTACAO] = ImportacaoRepository    # idem
 
     registrar_controle_de_acesso(app)
+    registrar_paginas(app)
     app.register_blueprint(saude_bp)
     app.register_blueprint(acesso_bp)
+    app.register_blueprint(relatorios_bp)
+    app.register_blueprint(acompanhamento_bp)
 
     return app

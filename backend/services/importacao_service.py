@@ -11,6 +11,7 @@ um repositório falso permite verificar todo o processo sem banco.
 import hashlib
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -29,6 +30,7 @@ class BaseTratada:
     periodo: Periodo
     cadastro: Cadastro
     tratamento: ResultadoTratamento
+    realizada_em: datetime | None = None  # quando foi importada (só na base lida do banco)
 
 
 class RepositorioDeImportacao(Protocol):
@@ -49,11 +51,18 @@ class ResultadoImportacao:
     avisos: list[str]
 
 
+def impressao_digital(pasta: Path) -> dict[str, str]:
+    """
+    SHA-256 de cada um dos 4 arquivos do dicionário: prova qual base gerou os números. Se um único
+    byte mudar, a impressão digital muda. A tela Bases usa a mesma conta para reconhecer a base em uso.
+    """
+    return {nome: hashlib.sha256((pasta / nome).read_bytes()).hexdigest() for nome in sorted(COLUNAS)}
+
+
 def processar(pasta: Path, periodo: Periodo | None = None) -> tuple[BaseTratada, dict]:
     """Extrai e transforma, sem gravar nada. Usado pela importação e pelos testes."""
     cadastro = ler_cadastro(pasta)
-    # Impressão digital (SHA-256) dos 4 arquivos do dicionário: prova qual base gerou os números.
-    arquivos = {nome: hashlib.sha256((pasta / nome).read_bytes()).hexdigest() for nome in sorted(COLUNAS)}
+    arquivos = impressao_digital(pasta)
     entradas = ler_producao(pasta)
     if periodo is None:
         periodo = inferir_periodo([d for d, _ in (ler_data(e.data) for e in entradas) if d])
@@ -66,8 +75,11 @@ class ImportacaoService:
     def __init__(self, repositorio: RepositorioDeImportacao) -> None:
         self._repositorio = repositorio
 
-    def importar(self, pasta: Path, periodo: Periodo | None = None) -> ResultadoImportacao:
+    def importar(self, pasta: Path, periodo: Periodo | None = None, origem: str | None = None) -> ResultadoImportacao:
+        """origem: de onde veio a base (por padrão, a pasta); a tela informa quem enviou."""
         base, fichas = processar(pasta, periodo)
+        if origem:
+            base.origem = origem
         lancs = base.tratamento.lancamentos
         id_importacao = self._repositorio.substituir_base(base)
         return ResultadoImportacao(

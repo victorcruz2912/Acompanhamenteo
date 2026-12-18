@@ -1,22 +1,54 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Entrar{% endblock %}
+{% block classe %}entrada{% endblock %}
+{% block heroi %}
+  <div class="heroi">
+    <p class="heroi-rotulo">Núcleo de desarquivamento</p>
+    <p class="heroi-titulo">Painel de produtividade</p>
+    <p class="heroi-texto">Fichas encontradas, buscas de cada pessoa e relatórios para apoiar as decisões da chefia.</p>
+  </div>
+{% endblock %}
 {% block conteudo %}
-  <h1>Entrar</h1>
-  {% if aviso %}<p role="status">{{ aviso }}</p>{% endif %}
-  {% if erro %}<p role="alert" id="erro-login">{{ erro }}</p>{% endif %}
-  <form method="post">
-    <p>
-      <label for="login">Usuário</label><br>
-      <input id="login" name="login" type="text" value="{{ login or '' }}" required
-             autocomplete="username" autocapitalize="none" maxlength="100"
-             {% if erro %}aria-describedby="erro-login" aria-invalid="true"{% endif %}>
-    </p>
-    <p>
-      <label for="senha">Senha</label><br>
-      <input id="senha" name="senha" type="password" required autocomplete="current-password" maxlength="128"
-             {% if erro %}aria-describedby="erro-login" aria-invalid="true"{% endif %}>
-    </p>
-    <p><button type="submit">Entrar</button></p>
-  </form>
-  <p>Depois de {{ tentativas }} senhas erradas seguidas, o acesso fica bloqueado por {{ minutos }} minutos.</p>
+  <div class="cartoes-entrada">
+    <section class="cartao cartao-entrada" aria-labelledby="titulo-entrar">
+      <h1 id="titulo-entrar">Entrar</h1>
+      <p class="subtitulo-cartao">Use o usuário e a senha que o chefe do núcleo cadastrou.</p>
+      {% if aviso %}<p class="status-entrada" role="status">{{ aviso }}</p>{% endif %}
+      {% if erro %}<p class="erro-entrada" role="alert" id="erro-login">{{ erro }}</p>{% endif %}
+      <form method="post" class="formulario-entrada">
+        <p>
+          <label for="login">Usuário</label>
+          <input id="login" name="login" type="text" value="{{ login or '' }}" required
+                 autocomplete="username" autocapitalize="none" maxlength="100"
+                 {% if erro %}aria-describedby="erro-login" aria-invalid="true"{% endif %}>
+        </p>
+        <p>
+          <label for="senha">Senha</label>
+          <input id="senha" name="senha" type="password" required autocomplete="current-password" maxlength="128"
+                 {% if erro %}aria-describedby="erro-login" aria-invalid="true"{% endif %}>
+        </p>
+        <button type="submit">Entrar</button>
+      </form>
+      <p class="regra-bloqueio">{{ icone('cadeado') }}<span>Depois de {{ tentativas }} senhas erradas seguidas, o acesso fica bloqueado por {{ minutos }} minutos.</span></p>
+    </section>
+
+    <section class="cartao cartao-info" aria-labelledby="titulo-telas">
+      <h2 id="titulo-telas">{{ icone('produtividade') }}O que há aqui</h2>
+      <ul>
+        <li>Acompanhar produtividade: as fichas encontradas, as que ainda estão em busca e as buscas de cada pessoa.</li>
+        <li>Operadores e fichas: os números de cada pessoa e a situação de cada ficha.</li>
+        <li>Relatório para imprimir ou exportar.</li>
+      </ul>
+    </section>
+
+    <section class="cartao cartao-info" aria-labelledby="titulo-cuidados">
+      <h2 id="titulo-cuidados">{{ icone('cadeado') }}Cuidados com os dados</h2>
+      <ul>
+        <li>Cada perfil vê só o que precisa: a comparação entre pessoas é só da chefia.</li>
+        <li>A sessão se encerra depois de {{ inatividade }} minutos sem uso.</li>
+        <li>Os números apoiam a decisão, mas não avaliam ninguém sozinhos.</li>
+      </ul>
+    </section>
+  </div>
 {% endblock %}

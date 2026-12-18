@@ -196,6 +196,17 @@ def test_pessoa_com_poucas_tentativas_tem_dados_insuficientes_e_sem_razao():
     assert b1.motivo == "3 tentativas no período; o mínimo para comparar é 4."
 
 
+def test_motivo_dos_dados_insuficientes_mostra_as_tentativas_fora_da_conta():
+    # B1 buscou 3 vezes na Área 1 e 2 vezes na Área 2, onde os colegas não buscaram (fora da conta).
+    # Entram na conta 3 (mínimo: 4); a frase mostra também o total, que a tela do operador exibe.
+    r = (Base().tentativas("B1", A1, 3, 0).tentativas("B1", A2, 2, 0)
+         .tentativas("B2", A1, 4, 2).tentativas("B3", A1, 4, 2).calcular(minimo_de_pessoas=2))
+    b1 = _pessoa(r, "B1")
+    assert (b1.situacao, b1.tentativas, b1.tentativas_fora_da_conta) == (disp.INSUFICIENTE, 3, 2)
+    assert b1.motivo == ("5 tentativas no período, 3 em áreas com dados suficientes dos colegas; "
+                         "o mínimo para comparar é 4.")
+
+
 def test_grupo_com_poucas_pessoas_nao_compara_ninguem():
     # Só B1 e B2 têm 4 tentativas; com o mínimo de 3 pessoas, ninguém é sinalizado.
     r = Base().tentativas("B1", A1, 4, 0).tentativas("B2", A1, 4, 4).tentativas("B3", A1, 2, 1).calcular()

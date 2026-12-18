@@ -5,18 +5,20 @@ Nada aqui é guardado no banco (opção B do modelo de dados): situação, tempo
 busca e tentativas são sempre recalculados, para nunca haver duas fontes da verdade.
 
 Regras do dicionário aplicadas:
-- Regra 7: ficha encontrada = tem REC com conferência conforme.
+- Regras 5 e 7 e o fluxo, item 7: a situação e as tentativas vêm do percurso da ficha
+  (percurso.py, ADR-0023): encontrada (REC conforme); não localizada (encerrada sem
+  localização na última tentativa ou pelo PER); ou em aberto, na fila do próximo dia útil.
+  Só contam as tentativas até o encerramento.
 - Regra 6: tempo de busca = horas corridas da 1ª RED até o REC conforme.
-- Regra 5: cada dia com evento de busca conta como tentativa (ver dias_de_busca).
 - ADR-0010: ficha em aberto conta até o fim do período, como tempo MÍNIMO.
 """
 from dataclasses import dataclass
 from datetime import date, datetime, time
 
 from backend.config import parametros as P
-from backend.services.tratamento import LancamentoTratado, Periodo, dias_de_busca
-
-ENCONTRADA, NAO_LOCALIZADA, EM_ABERTO = "encontrada", "nao_localizada", "em_aberto"
+# As três situações são definidas em percurso.py e continuam importáveis daqui, como antes.
+from backend.services.percurso import EM_ABERTO, ENCONTRADA, NAO_LOCALIZADA, percurso  # noqa: F401
+from backend.services.tratamento import LancamentoTratado, Periodo
 
 
 @dataclass
@@ -31,6 +33,8 @@ class ResumoFicha:
     comunicada: bool                 # tem COM
     tempo_busca_h: float | None      # encontrada, com hora conhecida: tempo exato
     tempo_ate_corte_h: float | None  # em aberto: tempo mínimo até o fim do período
+    quem_encontrou: str | None = None  # buscador creditado no REC conforme (None: não encontrada ou sem buscador)
+    encerrada_em: date | None = None   # dia do encerramento: o achado, a última tentativa ou o PER (ADR-0023)
 
 
 def _horas(inicio: datetime, fim: datetime) -> float:
@@ -50,14 +54,9 @@ def resumir_fichas(lancamentos: list[LancamentoTratado], prioridades: dict[str, 
         inicio = datetime.combine(reds[0].data, reds[0].hora) if reds else None
         recs = sorted((l for l in ls if l.codigo == P.REC and l.resultado == P.CONFORME),
                       key=lambda x: (x.data, x.hora or time.max, x.posicao))
-        achado = recs[0] if recs else None
-
-        if achado:
-            situacao = ENCONTRADA
-        elif any(l.codigo == P.PER for l in ls):
-            situacao = NAO_LOCALIZADA
-        else:
-            situacao = EM_ABERTO
+        achado = recs[0] if recs else None   # RN-016: vale o primeiro REC conforme
+        caminho = percurso(ficha, ls)        # situação e tentativas: a regra única (ADR-0023)
+        situacao = caminho.situacao
 
         tempo = None
         if achado and achado.hora and inicio:
@@ -71,10 +70,12 @@ def resumir_fichas(lancamentos: list[LancamentoTratado], prioridades: dict[str, 
             inicio_busca=inicio,
             data_achado=achado.data if achado else None,
             hora_achado=achado.hora if achado else None,
-            tentativas=len(dias_de_busca(ls)),
+            tentativas=len(caminho.tentativas),
             comunicada=any(l.codigo == P.COM for l in ls),
             tempo_busca_h=tempo,
             tempo_ate_corte_h=tempo_corte,
+            quem_encontrou=achado.buscador_creditado if achado else None,
+            encerrada_em=caminho.encerrada_em,
         )
     return resumos
 
