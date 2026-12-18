@@ -8,21 +8,28 @@ e os gráficos já desenhados (graficos.py). A página só arruma as peças.
 - tela_de_produtividade(): Acompanhar produtividade, a página inicial, com cinco cartões que
   respondem, cada um, a uma pergunta de quem chefia o núcleo;
 - lista_de_operadores() e tela_do_operador(): Operadores (só os nomes; depois, uma pessoa);
-- tela_de_fichas(): Fichas, com a situação de cada uma e quem a encontrou;
-- sino(): os alertas do sino, no topo de todas as telas (ADR-0022).
+- tela_de_fichas() e tela_do_dia(): Fichas, no fim da base ou num dia escolhido, com as
+  tentativas de cada ficha e os alertas do dia (ADR-0023);
+- sino(): os alertas do sino, no topo de todas as telas: os de fichas (ADR-0023) e os de
+  produtividade (ADR-0022).
 
 Nada aqui julga o desempenho de ninguém: a comparação com os colegas (pergunta 3) só aparece
 para quem pode vê-la, com o motivo e o aviso da ADR-0016.
 """
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import date
 from fractions import Fraction
 
+from backend.config import parametros as P
 from backend.services import formatacao as F
 from backend.services import graficos as G
 from backend.services.acompanhamento import Operador, Produtividade, ResumoPessoa
-from backend.services.consulta_de_fichas import ENCONTRADAS, NAO_ENCONTRADAS, FichaNaTela
+from backend.services.alertas import ATENCAO, INFORMATIVO, URGENTE, AlertaDeFicha, resultado_por_extenso
+from backend.services.consulta_de_fichas import (ENCONTRADAS, NAO_ENCONTRADAS, NO_LIMITE, PENDENTES, FichaNaTela,
+                                                 FichaNoDia, ResumoDoDia, na_aba)
 from backend.services.disparidade import ABAIXO, ACIMA, DENTRO, Disparidade, LinhaDisparidade
+from backend.services.percurso import POR_TENTATIVAS
 
 AZUL, LARANJA = "s-azul", "s-laranja"      # as duas cores das séries (CSS), sempre nesta ordem
 SEM_EQUIPE = "Equipe não informada"
@@ -435,7 +442,13 @@ def tela_do_operador(o: Operador, periodo: str, disparidade: Disparidade | None)
     )
 
 
-# --- Fichas --------------------------------------------------------------------------
+# --- Fichas (ADR-0021 e ADR-0023) ----------------------------------------------------
+
+N = P.TENTATIVAS_PARA_PER
+ABAS = ((None, "Todas"), (ENCONTRADAS, "Encontradas"), (PENDENTES, "Pendentes"),
+        (NAO_ENCONTRADAS, "Não encontradas"), (NO_LIMITE, f"Com {N} tentativas"))
+NIVEIS_NA_TELA = {URGENTE: ("Urgente", "alerta"), ATENCAO: ("Atenção", "alerta"), INFORMATIVO: ("Informativo", "info")}
+
 
 @dataclass(frozen=True)
 class Aba:
@@ -446,47 +459,211 @@ class Aba:
 
 
 @dataclass(frozen=True)
+class TentativaNaLinha:
+    numero: str                  # "1ª"; "não conta": busca depois do encerramento (RN-025)
+    data: str                    # "11/03/2026 (qua)"
+    quem: str                    # "Ana Ribeiro"; com repasse, "Ana Ribeiro → Carla Mendes"
+    resultado: str               # "devolvida sem localizar", "conferência divergente"...
+
+
+@dataclass(frozen=True)
 class LinhaDaFicha:
     id_ficha: str
     urgente: bool
+    prioridade: str              # "Urgente" ou "Normal"
     classe: str                  # encontrada, em-busca ou nao-localizada (cor no CSS)
-    situacao: str                # "Encontrada" ou "Não encontrada"
+    situacao: str                # "Encontrada", "Pendente" ou "Não encontrada"
     detalhe: str
-    quando: str | None           # None: não encontrada
+    tentativas: str              # "3 de 5"
+    lista: list[TentativaNaLinha]
+    distribuida: str | None      # a data da DIS; None: sem registro de distribuição
+    quando: str | None           # encontrada em; None: não encontrada
     quem: str | None
     quem_id: str | None          # para o link da pessoa
+    tentativa_do_dia: str | None = None   # só na visão de um dia: "2 de 5", "sem busca no dia"...
+    resultado_do_dia: str | None = None
+    quem_buscou: str | None = None
+
+
+@dataclass(frozen=True)
+class OpcaoDeDia:
+    valor: str                   # aaaa-mm-dd, o valor do filtro
+    texto: str                   # "13/03/2026 (sex)"
+    atual: bool
+
+
+@dataclass(frozen=True)
+class AlertaNaTela:
+    id_ficha: str
+    nivel: str                   # urgente, atencao ou informativo (a cor, no CSS)
+    rotulo: str                  # "Urgente", "Atenção" ou "Informativo": a cor nunca vem sozinha
+    icone: str                   # alerta ou info
+    titulo: str
+    campos: tuple[tuple[str, str], ...]
+    detalhes: tuple[str, ...]
+    resumo: str                  # uma linha, para o sino
+
+
+@dataclass
+class QuadroDeAlertas:
+    dia: str                     # "13/03/2026"
+    valor_do_dia: str            # "2026-03-13", para o link
+    principais: list[AlertaNaTela]    # urgentes e de atenção
+    informativos: list[AlertaNaTela]
+    contagem: str                # "2 urgentes · 2 de atenção · 17 informativos"
 
 
 @dataclass
 class TelaDeFichas:
     referencia: str
+    dia: str | None              # "13/03/2026 (sex)"; None: no fim da base
     abas: list[Aba]
     linhas: list[LinhaDaFicha]
+    resumo: list[Destaque]       # só na visão de um dia
+    alertas: QuadroDeAlertas | None   # no dia: os alertas dele; no fim da base: os do último dia, num aviso
+    aviso: str | None = None     # dia sem nenhum lançamento
 
 
-def _linha_da_ficha(f: FichaNaTela) -> LinhaDaFicha:
+def data_e_dia(dia: date) -> str:
+    """13/03/2026 (sex)"""
+    return f"{dia:%d/%m/%Y} ({F.DIAS_DA_SEMANA_CURTOS[dia.weekday()]})"
+
+
+def opcoes_de_dia(dias: list[date], escolhido: date | None) -> list[OpcaoDeDia]:
+    """Os dias com lançamento, do mais recente para o mais antigo; o escolhido entra mesmo sem lançamento."""
+    todos = sorted(set(dias) | ({escolhido} if escolhido else set()), reverse=True)
+    return [OpcaoDeDia(d.isoformat(), data_e_dia(d), d == escolhido) for d in todos]
+
+
+def _quem(ids, nomes: dict[str, str]) -> str:
+    """Os nomes de quem buscou, na ordem; com repasse, "Ana → Carla"."""
+    textos = [nomes.get(i) or i if i else "não identificado" for i in ids]
+    return " → ".join(textos) if textos else "não identificado"
+
+
+def _situacao(f: FichaNaTela) -> tuple[str, str, str]:
+    """(classe, situação, detalhe) no fim da data de referência."""
+    p, n = f.percurso, f.tentativas
     if f.encontrada:
-        return LinhaDaFicha(f.id_ficha, f.urgente, "encontrada", "Encontrada", "",
-                            F.quando(f.data_achado, f.hora_achado),
-                            f.nome_de_quem_encontrou or f.quem_encontrou or "não identificado", f.quem_encontrou)
+        achado = p.dia(f.data_achado)
+        if achado is not None and achado.numero is not None:
+            return "encontrada", "Encontrada", f"na {achado.numero}ª tentativa · busca encerrada"
+        return "encontrada", "Encontrada", "depois do encerramento (RN-025)"
     if f.nao_localizada:
-        return LinhaDaFicha(f.id_ficha, f.urgente, "nao-localizada", "Não encontrada", "dada como não localizada",
-                            None, None, None)
-    return LinhaDaFicha(f.id_ficha, f.urgente, "em-busca", "Não encontrada", "ainda em busca", None, None, None)
+        if p.encerramento.motivo == POR_TENTATIVAS:
+            return "nao-localizada", "Não encontrada", (f"após {N} dias de busca"
+                                                        + (" · falta registrar o PER" if p.falta_per else ""))
+        return "nao-localizada", "Não encontrada", f"não localizada (PER) com {n} de {N} tentativas"
+    if n == 0:
+        return "em-busca", "Pendente", "distribuída, ainda sem busca"
+    if n == N - 1:
+        return "em-busca", "Pendente", f"vai para a {N}ª e última tentativa"
+    return "em-busca", "Pendente", "volta para a fila do próximo dia útil"
+
+
+def _linha_da_ficha(f: FichaNaTela, nomes: dict[str, str], no_dia: FichaNoDia | None = None) -> LinhaDaFicha:
+    p = f.percurso
+    classe, situacao, detalhe = _situacao(f)
+    lista = [TentativaNaLinha(f"{d.numero}ª" if d.numero else "não conta", data_e_dia(d.data),
+                              _quem(d.buscadores, nomes), resultado_por_extenso(d.resultado)) for d in p.dias]
+    tentativa_do_dia = resultado_do_dia = quem_buscou = None
+    if no_dia is not None:
+        b = no_dia.busca
+        if b is not None:
+            tentativa_do_dia = f"{b.numero} de {N}" if b.numero else "não conta (já encerrada)"
+            resultado_do_dia, quem_buscou = resultado_por_extenso(b.resultado), _quem(b.buscadores, nomes)
+        elif no_dia.distribuida_no_dia:
+            tentativa_do_dia = "distribuída, sem busca no dia"
+        elif no_dia.sem_busca:
+            tentativa_do_dia = "na fila, sem busca no dia"
+        else:
+            tentativa_do_dia = "sem busca no dia"
+        if no_dia.per_no_dia:
+            resultado_do_dia = "não localizado (PER) registrado no dia"
+    encontrada = f.encontrada
+    return LinhaDaFicha(
+        id_ficha=f.id_ficha, urgente=f.urgente, prioridade="Urgente" if f.urgente else "Normal",
+        classe=classe, situacao=situacao, detalhe=detalhe, tentativas=f"{f.tentativas} de {N}", lista=lista,
+        distribuida=f"{p.distribuida_em:%d/%m/%Y}" if p.distribuida_em else None,
+        quando=F.quando(f.data_achado, f.hora_achado) if encontrada else None,
+        quem=(f.nome_de_quem_encontrou or f.quem_encontrou or "não identificado") if encontrada else None,
+        quem_id=f.quem_encontrou if encontrada else None,
+        tentativa_do_dia=tentativa_do_dia, resultado_do_dia=resultado_do_dia, quem_buscou=quem_buscou,
+    )
+
+
+def _abas(fichas: list[FichaNaTela], situacao: str | None) -> list[Aba]:
+    return [Aba(rotulo, filtro, F.inteiro(sum(na_aba(f, filtro) for f in fichas)), situacao == filtro)
+            for filtro, rotulo in ABAS]
+
+
+def alerta_na_tela(a: AlertaDeFicha) -> AlertaNaTela:
+    rotulo, icone = NIVEIS_NA_TELA[a.nivel]
+    situacao = dict(a.campos).get("Situação")
+    resumo = f"{a.id_ficha} · {situacao}" if situacao else (a.detalhes[0] if a.detalhes else "")
+    return AlertaNaTela(a.id_ficha, a.nivel, rotulo, icone, a.titulo, a.campos, a.detalhes, resumo)
+
+
+def _contagem(alertas: list[AlertaDeFicha]) -> str:
+    partes = []
+    for nivel, singular, plural_ in ((URGENTE, "urgente", "urgentes"), (ATENCAO, "de atenção", "de atenção"),
+                                     (INFORMATIVO, "informativo", "informativos")):
+        n = sum(a.nivel == nivel for a in alertas)
+        if n:
+            partes.append(F.plural(n, singular, plural_))
+    return " · ".join(partes) if partes else "Nenhum alerta"
+
+
+def quadro_de_alertas(alertas: list[AlertaDeFicha], dia: date) -> QuadroDeAlertas:
+    """Os alertas já vêm do mais grave para o menos grave (alertas.py)."""
+    na_tela = [alerta_na_tela(a) for a in alertas]
+    return QuadroDeAlertas(f"{dia:%d/%m/%Y}", dia.isoformat(), [a for a in na_tela if a.nivel != INFORMATIVO],
+                           [a for a in na_tela if a.nivel == INFORMATIVO], _contagem(alertas))
 
 
 def tela_de_fichas(todas: list[FichaNaTela], mostradas: list[FichaNaTela], situacao: str | None,
-                   fim_da_base) -> TelaDeFichas:
-    """todas: as fichas que a busca pelo número deixou (as abas contam estas); mostradas: as da aba escolhida."""
-    encontradas = sum(f.encontrada for f in todas)
-    abas = [Aba("Todas", None, F.inteiro(len(todas)), situacao is None),
-            Aba("Encontradas", ENCONTRADAS, F.inteiro(encontradas), situacao == ENCONTRADAS),
-            Aba("Não encontradas", NAO_ENCONTRADAS, F.inteiro(len(todas) - encontradas), situacao == NAO_ENCONTRADAS)]
-    return TelaDeFichas(f"Situação no fim de {fim_da_base:%d/%m/%Y}, último dia da base.", abas,
-                        [_linha_da_ficha(f) for f in mostradas])
+                   fim_da_base: date, nomes: dict[str, str],
+                   alertas_do_ultimo_dia: QuadroDeAlertas | None = None) -> TelaDeFichas:
+    """
+    No fim da base. todas: as fichas que a busca pelo número deixou (as abas contam estas);
+    mostradas: as da aba escolhida. alertas_do_ultimo_dia: para o aviso que leva aos alertas.
+    """
+    return TelaDeFichas(f"Situação no fim de {fim_da_base:%d/%m/%Y}, último dia da base.", None,
+                        _abas(todas, situacao), [_linha_da_ficha(f, nomes) for f in mostradas], [],
+                        alertas_do_ultimo_dia)
 
 
-# --- Sino de alertas (ADR-0022) -------------------------------------------------------
+def _resumo_do_dia(r: ResumoDoDia) -> list[Destaque]:
+    destaques = [Destaque("Distribuídas", F.inteiro(r.distribuidas), "pela chefia, no dia"),
+                 Destaque("Buscadas", F.inteiro(r.buscadas), "com uma tentativa no dia"),
+                 Destaque("Encontradas", F.inteiro(r.encontradas), "no dia"),
+                 Destaque("Na fila", F.inteiro(r.na_fila), "voltam no próximo dia útil"),
+                 Destaque("Encerradas sem localização", F.inteiro(r.encerradas_sem_localizacao),
+                          f"na {N}ª tentativa ou pelo PER")]
+    if r.buscas_apos_encerramento:
+        destaques.append(Destaque("Buscas fora da regra", F.inteiro(r.buscas_apos_encerramento),
+                                  "em fichas já encerradas (RN-025)"))
+    return destaques
+
+
+def tela_do_dia(todas: list[FichaNoDia], mostradas: list[FichaNoDia], situacao: str | None, dia: date,
+                nomes: dict[str, str], resumo: ResumoDoDia, alertas: list[AlertaDeFicha],
+                com_expediente: bool) -> TelaDeFichas:
+    """
+    Num dia escolhido. todas: as fichas do dia que a busca pelo número deixou (as abas contam
+    estas); mostradas: as da aba escolhida; alertas: os do dia, do mais grave para o menos grave.
+    """
+    aviso = None if com_expediente else (
+        f"Nenhum lançamento em {dia:%d/%m/%Y}: pode ter sido feriado ou um dia sem expediente, e a base não "
+        "informa feriados. Esse dia não conta como tentativa, e as fichas pendentes continuam na fila.")
+    return TelaDeFichas(
+        f"Fichas distribuídas ou buscadas em {dia:%d/%m/%Y} e a situação de cada uma no fim do dia.",
+        data_e_dia(dia), _abas([x.ficha for x in todas], situacao),
+        [_linha_da_ficha(x.ficha, nomes, x) for x in mostradas], _resumo_do_dia(resumo),
+        quadro_de_alertas(alertas, dia), aviso)
+
+
+# --- Sino de alertas (ADR-0022 e ADR-0023) ---------------------------------------------
 
 @dataclass(frozen=True)
 class AlertaDoSino:
@@ -496,22 +673,63 @@ class AlertaDoSino:
 
 
 @dataclass
-class Sino:
+class SinoDeProdutividade:
     periodo: str
     alertas: list[AlertaDoSino]
     vazio: str                   # o que o sino diz quando não há alerta
     aviso: str                   # ADR-0016: o alerta aponta um desvio; não avalia ninguém
 
 
-def sino(d: Disparidade) -> Sino:
+@dataclass
+class SinoDeFichas:
+    dia: str                     # "13/03/2026": o último dia com lançamento na base
+    valor_do_dia: str            # "2026-03-13", para o link
+    alertas: list[AlertaNaTela]  # só os urgentes e os de atenção
+    vazio: str
+
+
+@dataclass
+class Sino:
+    fichas: SinoDeFichas | None              # todos os perfis que veem as fichas (ADR-0023)
+    produtividade: SinoDeProdutividade | None  # só quem vê a comparação com os colegas (ADR-0022)
+
+    @property
+    def quantidade(self) -> int:
+        return (len(self.fichas.alertas) if self.fichas else 0) + \
+            (len(self.produtividade.alertas) if self.produtividade else 0)
+
+    @property
+    def descricao(self) -> str:
+        """O que o leitor de tela ouve no botão do sino."""
+        partes = []
+        if self.fichas and self.fichas.alertas:
+            partes.append(F.plural(len(self.fichas.alertas), "alerta de ficha", "alertas de fichas"))
+        if self.produtividade and self.produtividade.alertas:
+            n = len(self.produtividade.alertas)
+            partes.append(f"{F.plural(n, 'pessoa', 'pessoas')} abaixo do padrão dos colegas")
+        return " e ".join(partes) if partes else "nenhum"
+
+
+def sino_de_fichas(alertas: list[AlertaDeFicha], dia: date) -> SinoDeFichas:
+    """Os alertas urgentes e de atenção do dia; os informativos ficam na tela Fichas."""
+    principais = [alerta_na_tela(a) for a in alertas if a.nivel != INFORMATIVO]
+    return SinoDeFichas(f"{dia:%d/%m/%Y}", dia.isoformat(), principais, "Nenhuma ficha urgente ou que precise de atenção.")
+
+
+def sino_de_produtividade(d: Disparidade) -> SinoDeProdutividade:
     """Quem está ABAIXO do padrão dos colegas (estar acima não é alerta), em ordem alfabética:
     a lista não é uma classificação de quem está pior."""
     periodo = f"{d.periodo.inicio:%d/%m/%Y} a {d.periodo.fim:%d/%m/%Y}"
     if d.aviso_do_grupo:
-        return Sino(periodo, [], "Poucos dados para comparar cada pessoa com os colegas.", d.aviso)
+        return SinoDeProdutividade(periodo, [], "Poucos dados para comparar cada pessoa com os colegas.", d.aviso)
     alertas = [AlertaDoSino(s.id_colaborador, _nome(s.id_colaborador, s.nome),
                             f"Encontrou {F.plural(s.encontradas, 'ficha', 'fichas')}; pela taxa dos colegas nas "
                             f"mesmas áreas, o esperado era {F.decimal_curto(s.esperadas)}.")
                for s in d.sinalizadas if s.situacao == ABAIXO]
     alertas.sort(key=lambda a: (a.nome.casefold(), a.id_colaborador))
-    return Sino(periodo, alertas, "Ninguém abaixo do padrão dos colegas.", d.aviso)
+    return SinoDeProdutividade(periodo, alertas, "Ninguém abaixo do padrão dos colegas.", d.aviso)
+
+
+def sino(fichas: SinoDeFichas | None, produtividade: SinoDeProdutividade | None) -> Sino | None:
+    """None: não há sino (nenhuma das duas partes vale para o perfil)."""
+    return Sino(fichas, produtividade) if fichas or produtividade else None

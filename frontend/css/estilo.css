@@ -202,7 +202,20 @@ html[data-tema="escuro"] .botao-sair, html[data-tema="escuro"] .botao-sair:hover
 .lista-sino small { display: block; margin-top: .2rem; color: var(--texto-2); }
 .vazio-sino { font-size: .875rem; color: var(--texto-2); }
 .aviso-sino { font-size: .75rem; line-height: 1.4; color: var(--texto-3); margin: 0 0 .55rem; }
-.ligacao-sino { font-size: .875rem; font-weight: 600; }
+.ligacao-sino { font-size: .875rem; font-weight: 600; display: inline-block; margin-bottom: .2rem; }
+.painel-sino { max-height: min(80vh, 40rem); overflow-y: auto; }
+.secao-sino { font-family: var(--titulo); font-weight: 600; font-size: .8125rem; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--texto-2); margin: .9rem 0 0; padding-top: .7rem; border-top: 1px solid var(--borda); }
+.titulo-sino + .secao-sino { margin-top: .4rem; padding-top: 0; border-top: 0; }
+.fichas-sino a.atencao { background: var(--busca-fundo); }
+.fichas-sino a.atencao .icone { color: var(--busca-texto); }
+.fichas-sino a.atencao:hover { box-shadow: inset 0 0 0 1px var(--busca-texto); }
+.fichas-sino a.urgente { box-shadow: inset 4px 0 0 var(--alerta); }
+.fichas-sino a.urgente strong { color: var(--perdida-texto); }
+.nivel-sino { display: inline-block; margin: 0 .4rem .15rem 0; padding: 0 .45rem; border-radius: 999px; font-family: var(--titulo);
+              font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; vertical-align: .1em; }
+.urgente .nivel-sino { background: var(--alerta); color: #fff; }
+.atencao .nivel-sino { border: 1px solid currentColor; color: var(--busca-texto); }
 
 .avatar { display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%;
           background: var(--mini); color: var(--link); font-family: var(--titulo); font-weight: 700; font-size: .875rem; }
@@ -433,9 +446,12 @@ html[data-tema="escuro"] .abas a[aria-current="page"] { color: #0b1324; }
 .tabela-fichas tbody tr:nth-child(even) { background: none; }
 .tabela-fichas tbody tr:hover { background: var(--linha-hover); }
 .numero-ficha { font-family: var(--titulo); font-weight: 600; letter-spacing: .02em; }
-.etiqueta-urgente { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border: 1px solid currentColor; border-radius: 999px;
-                    color: var(--perdida-texto); font-family: var(--titulo); font-size: .6875rem; font-weight: 600;
-                    text-transform: uppercase; letter-spacing: .05em; vertical-align: .1em; }
+.etiqueta-urgente { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .55rem .1rem .4rem;
+                    border: 1px solid currentColor; border-radius: 999px; color: var(--perdida-texto);
+                    font-family: var(--titulo); font-size: .6875rem; font-weight: 700; text-transform: uppercase;
+                    letter-spacing: .05em; white-space: nowrap; }
+.etiqueta-urgente .icone { width: .85rem; height: .85rem; }
+.prioridade-normal { color: var(--texto-2); font-size: .875rem; }
 .selo { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .7rem .25rem .5rem; border-radius: 999px;
         font-family: var(--titulo); font-weight: 600; font-size: .8125rem; white-space: nowrap; }
 .selo .icone { width: 1rem; height: 1rem; }
@@ -445,6 +461,52 @@ html[data-tema="escuro"] .abas a[aria-current="page"] { color: #0b1324; }
 .detalhe-selo { display: block; font-size: .8125rem; color: var(--texto-3); margin-top: .2rem; }
 .vazio { color: var(--texto-3); }
 .sem-resultado { padding: 1.5rem 1rem; color: var(--texto-2); margin: 0; }
+
+/* Fichas: o dia escolhido e as tentativas de cada ficha (ADR-0023) */
+.dia-escolhido { font-weight: 500; color: var(--texto-2); font-size: 1.25rem; }
+.campo-dia { position: relative; display: flex; align-items: center; }
+.campo-dia .icone { position: absolute; left: .8rem; color: var(--texto-3); pointer-events: none; }
+.campo-dia select { padding-left: 2.5rem; border-radius: 999px; min-width: 15rem; }
+.numero-tentativas { font-family: var(--titulo); font-weight: 600; white-space: nowrap; }
+.tentativas { margin-top: .2rem; font-size: .8125rem; }
+.tentativas summary { cursor: pointer; color: var(--link); font-weight: 600; }
+.tentativas ol { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .2rem; min-width: 16rem; color: var(--texto-2); }
+.tentativas strong { color: var(--texto); display: inline-block; min-width: 4.5rem; }
+.resumo-do-dia .destaques { margin: 0 0 1rem; }
+
+/* Alertas de fichas (ADR-0023): o nível vem escrito e com ícone, além da cor.
+   Urgente: vermelho forte; atenção: laranja; informativo: discreto, sem fundo. */
+.aviso-alertas { display: flex; gap: .65rem; align-items: flex-start; background: var(--cartao); border: 1px solid var(--borda);
+                 border-radius: 1rem; padding: .85rem 1.1rem; margin: 0 0 1rem; box-shadow: var(--sombra); }
+.aviso-alertas.com-alerta { border-left: 5px solid var(--alerta); }
+.aviso-alertas a { font-weight: 600; }
+.alertas-do-dia { margin: 0 0 1.25rem; scroll-margin-top: 1rem; }
+.lista-alertas { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.alerta-ficha { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem 1rem; padding: .85rem 1rem;
+                border: 1px solid var(--borda); border-left-width: 5px; border-radius: .9rem; }
+.alerta-ficha.urgente { background: var(--perdida-fundo); border-color: var(--alerta); }
+.alerta-ficha.atencao { background: var(--busca-fundo); border-color: var(--laranja); }
+.alerta-ficha.informativo { background: none; border-left-color: var(--borda-forte); padding: .6rem 1rem; }
+.nivel-alerta { display: inline-flex; align-items: center; gap: .35rem; align-self: start; justify-self: start; margin: 0;
+                padding: .2rem .65rem .2rem .45rem; border-radius: 999px; font-family: var(--titulo); font-size: .75rem;
+                font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.nivel-alerta .icone { width: 1rem; height: 1rem; }
+.urgente .nivel-alerta { background: var(--alerta); color: #fff; }
+.atencao .nivel-alerta { background: var(--cartao); color: var(--busca-texto); border: 1px solid currentColor; }
+.informativo .nivel-alerta { background: var(--mini); color: var(--link); font-weight: 600; }
+.titulo-alerta { margin: 0; font-weight: 600; line-height: 1.4; }
+.urgente .titulo-alerta { color: var(--perdida-texto); font-family: var(--titulo); font-weight: 800; letter-spacing: .01em; }
+.atencao .titulo-alerta { color: var(--busca-texto); }
+.informativo .titulo-alerta { font-weight: 400; color: var(--texto-2); font-size: .9375rem; }
+.campos-alerta { margin: .45rem 0 0; display: grid; gap: .15rem; font-size: .9375rem; }
+.campos-alerta div { display: flex; gap: .35rem; flex-wrap: wrap; }
+.campos-alerta dt { font-weight: 700; }
+.campos-alerta dd { margin: 0; }
+.detalhe-alerta { margin: .3rem 0 0; font-size: .875rem; color: var(--texto-2); }
+.ver-ficha { display: inline-block; margin-top: .3rem; font-size: .8125rem; font-weight: 600; }
+.informativos { margin-top: .9rem; }
+.informativos summary { cursor: pointer; font-weight: 600; color: var(--link); font-size: .9375rem; }
+.sem-alerta { margin: .6rem 0 0; color: var(--texto-2); }
 
 /* --- Mensagens --- */
 .erro, .aviso, .sucesso { display: flex; gap: .65rem; align-items: flex-start; border-radius: 1rem; padding: .85rem 1.1rem; margin: 0 0 1rem; }
@@ -609,8 +671,11 @@ html[data-tema="escuro"] .dica-flutuante { background: #e6edf7; color: #0b1324; 
   .tabela-fichas tbody tr { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; padding: .9rem 1rem; border-top: 1px solid var(--borda); }
   .tabela-fichas tbody tr:first-child { border-top: 0; }
   .tabela-fichas tbody th, .tabela-fichas td { padding: 0; border: 0; }
-  .tabela-fichas td:nth-child(2) { text-align: right; }
-  .tabela-fichas td:nth-child(3), .tabela-fichas td:nth-child(4) { grid-column: 1 / -1; font-size: .875rem; color: var(--texto-2); }
+  .tabela-fichas td { grid-column: 1 / -1; font-size: .875rem; color: var(--texto-2); }
+  .tabela-fichas td.celula-situacao { grid-column: 2; grid-row: 1; text-align: right; font-size: inherit; color: inherit; }
+  .tabela-fichas td.celula-situacao .detalhe-selo { max-width: 11rem; margin-left: auto; }
+  .campo-dia, .campo-dia select { width: 100%; min-width: 0; }
+  .alerta-ficha { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
   .tabela-fichas td[data-rotulo]::before { content: attr(data-rotulo) ": "; color: var(--texto-3); }
   .barras li { grid-template-columns: 1fr; gap: .1rem; }
   .entrada main { margin-top: -5rem; }
@@ -626,7 +691,7 @@ html[data-tema="escuro"] .dica-flutuante { background: #e6edf7; color: #0b1324; 
   :root, html[data-tema="escuro"] { --fundo: #fff; --cartao: #fff; --sombra: none; --texto: #000; --texto-2: #333; --texto-3: #444; --borda: #bbb; }
   body { font-size: 10pt; background: #fff; }
   .pular, .menu, .intro, .filtros, .acoes, .ferramentas, .quem, .sumario, .periodo, .abrir, .numeros, .mais, .voltar,
-  .pesquisa, .abas, .dica-flutuante, .sino { display: none !important; }
+  .pesquisa, .abas, .dica-flutuante, .sino, .aviso-alertas { display: none !important; }
   .texto-longo { min-width: 0; }
   .tabela td { white-space: normal; }   /* no papel não há rolagem: a tabela cabe na largura da página */
   .topo { background: none; color: #000; border-bottom: 1px solid #000; }

@@ -412,7 +412,7 @@ class Solicitacoes:
     data_de_corte: datetime            # fim do período: a situação é calculada neste momento
     atendidas: int                     # encontradas no período (REC conforme, regra 7)
     atendidas_comunicadas: int         # das atendidas, quantas já têm COM
-    nao_atendidas: int                 # registradas como não localizadas (PER) no período
+    nao_atendidas: int                 # encerradas sem localização no período: última tentativa ou PER (ADR-0023)
     em_aberto: int                     # sem REC conforme nem PER até o fim do período
     tempo_medio_encontradas_h: float | None
     encontradas_com_tempo: int         # as demais têm tempo indeterminado (REC sem hora)
@@ -432,21 +432,18 @@ def _media_em_horas(intervalos: list[tuple[datetime, datetime]]) -> float | None
 def solicitacoes(base: BaseTratada, periodo: Periodo) -> Solicitacoes:
     """
     A situação de cada ficha é calculada no FIM do período escolhido (modelo de dados,
-    decisão 5): só entram lançamentos até essa data. Fichas encontradas ou dadas como não
-    localizadas antes do início do período já tinham sido resolvidas e não entram.
+    decisão 5): só entram lançamentos até essa data. Fichas encontradas ou encerradas sem
+    localização antes do início do período já tinham sido resolvidas e não entram.
+    Não atendida (ADR-0023): encerrada sem localização no período, na última tentativa sem
+    REC conforme ou pelo PER, o que vier primeiro (percurso.py).
     """
     ate_o_fim = [l for l in base.tratamento.lancamentos if l.data is not None and l.data <= periodo.fim]
     existentes = {l.id_ficha for l in ate_o_fim if not l.descartado}
     resumos = resumir_fichas(ate_o_fim, {f: base.tratamento.prioridades[f] for f in existentes}, periodo)
 
-    primeira_per: dict[str, date] = {}
-    for l in ate_o_fim:
-        if not l.descartado and l.codigo == P.PER:
-            primeira_per[l.id_ficha] = min(primeira_per.get(l.id_ficha, l.data), l.data)
-
     atendidas = [r for r in resumos.values() if r.situacao == ENCONTRADA and r.data_achado >= periodo.inicio]
     nao_atendidas = [r for r in resumos.values()
-                     if r.situacao == NAO_LOCALIZADA and primeira_per[r.id_ficha] >= periodo.inicio]
+                     if r.situacao == NAO_LOCALIZADA and r.encerrada_em >= periodo.inicio]
     em_aberto = [r for r in resumos.values() if r.situacao == EM_ABERTO]
 
     # Tempo exato de cada ficha: da 1ª RED ao REC conforme (encontradas) ou ao corte (em aberto, ADR-0010).

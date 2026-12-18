@@ -1,13 +1,13 @@
 """
-Testes do service das telas (backend/services/acompanhamento_service.py, ADR-0021 e ADR-0022):
-os atalhos de período, os filtros recusados, a permissão de ver a comparação com os colegas e
-o sino de alertas.
+Testes do service das telas (backend/services/acompanhamento_service.py, ADR-0021 a ADR-0023):
+os atalhos de período, os filtros recusados, a permissão de ver a comparação com os colegas, o
+dia escolhido na tela Fichas e o sino de alertas.
 """
 from datetime import date
 
 import pytest
 
-from backend.services.acesso import VER_DISPARIDADE
+from backend.services.acesso import VER_DISPARIDADE, VER_INDICADORES
 from backend.services.acompanhamento_service import AcompanhamentoService, Atalho
 from backend.services.importacao_service import BaseTratada
 from backend.services.indicadores_service import FiltroInvalido, IndicadoresService
@@ -72,15 +72,50 @@ def test_situacao_de_ficha_desconhecida_e_recusada():
         _servico().fichas("perdidas", None)
 
 
-def test_sino_so_para_quem_ve_a_comparacao_com_os_colegas():
-    assert _servico().sino(_consulta) is None
-    sino = _servico().sino(_gestor)
-    assert sino is not None and sino.periodo == "02/03/2026 a 15/03/2026"   # sempre o período todo da base
+@pytest.mark.parametrize("dia, mensagem", [
+    (date(2026, 3, 7), "07/03/2026 cai num fim de semana, sem expediente"),
+    (date(2026, 3, 16), "O dia 16/03/2026 está fora da base importada"),
+])
+def test_dia_fora_da_base_ou_no_fim_de_semana_e_recusado(dia, mensagem):
+    with pytest.raises(FiltroInvalido, match=mensagem):
+        _servico().fichas(None, None, dia)
+
+
+def test_dia_util_sem_lancamento_avisa_e_nao_inventa_busca():
+    # 06/03 (sexta) não tem lançamento na base pequena: pode ter sido feriado. F3 continua na fila,
+    # mas não aparece como "sem busca" nem gera alerta, e nada conta como tentativa.
+    tela = _servico().fichas(None, None, date(2026, 3, 6))
+    assert "pode ter sido feriado" in tela.aviso
+    assert tela.linhas == [] and tela.alertas.principais == [] and tela.alertas.informativos == []
+    assert [(d.rotulo, d.valor) for d in tela.resumo][3] == ("Na fila", "1")
+
+
+def test_opcoes_de_dia_sao_os_dias_com_lancamento_do_mais_recente_para_o_mais_antigo():
+    opcoes = _servico().opcoes_de_dia(date(2026, 3, 3))
+    assert [(o.valor, o.atual) for o in opcoes] == [
+        ("2026-03-05", False), ("2026-03-04", False), ("2026-03-03", True), ("2026-03-02", False)]
+    assert opcoes[0].texto == "05/03/2026 (qui)"
+
+
+def test_sino_de_fichas_para_todos_e_de_produtividade_so_para_quem_ve_a_comparacao():
+    consulta = _servico().sino(_consulta)
+    assert consulta.produtividade is None and consulta.fichas.dia == "05/03/2026"   # o último dia com lançamento
+    gestor = _servico().sino(_gestor)
+    assert gestor.produtividade.periodo == "02/03/2026 a 15/03/2026"              # sempre o período todo da base
+    assert gestor.fichas.dia == "05/03/2026"
+    # Na base pequena, em 05/03, F3 (urgente) estava na fila e não foi buscada: alerta urgente.
+    assert [(a.id_ficha, a.nivel) for a in gestor.fichas.alertas] == [("F3", "urgente")]
+    assert gestor.quantidade == 1
+
+
+def test_sem_permissao_de_ver_os_indicadores_nao_ha_alertas_de_fichas():
+    assert _servico().sino(lambda permissao: permissao not in (VER_INDICADORES, VER_DISPARIDADE)) is None
 
 
 def test_sem_base_importada_nao_ha_sino():
     servico = AcompanhamentoService(IndicadoresService(RepositorioFalso(None)))
     assert servico.sino(_gestor) is None
+    assert servico.sino(_consulta) is None
 
 
 def test_sem_a_permissao_a_comparacao_com_os_colegas_nao_aparece():

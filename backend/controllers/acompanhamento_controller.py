@@ -1,6 +1,6 @@
 """
 acompanhamento_controller.py: atende as telas Acompanhar produtividade, Operadores e Fichas
-(ADR-0021).
+(ADR-0021; na tela Fichas, o filtro por dia e os alertas do dia são da ADR-0023).
 
 Camada: CONTROLLER. Sem regra de negócio: lê os campos da URL (validators/telas_schemas.py),
 pede a tela ao AcompanhamentoService e escolhe a resposta (a página ou a mensagem de erro).
@@ -15,14 +15,18 @@ from backend.services.indicadores_service import FiltroInvalido, SemBaseImportad
 from backend.validators.telas_schemas import ROTULOS, FichasEntrada, OperadoresEntrada, PeriodoEntrada
 
 
-def _responder(pagina: str, entrada, erro: str | None, montar, com_atalhos: bool = False, **dados):
+def _responder(pagina: str, entrada, erro: str | None, montar, com_atalhos: bool = False, com_dias: bool = False,
+               **dados):
     """Monta a tela com montar(servico, entrada) e trata os erros do mesmo jeito em todas."""
     servico = AcompanhamentoService(indicadores())
-    dados.update({"erro": erro, "sem_base": None, "base": None, "atalhos": []})
+    dados.update({"erro": erro, "sem_base": None, "base": None, "atalhos": [], "opcoes_de_dia": []})
     try:
         dados["base"] = servico.periodo_da_base()
-        if com_atalhos:  # os atalhos aparecem mesmo com um filtro inválido, para a pessoa sair dele
+        # Os atalhos e os dias aparecem mesmo com um filtro inválido, para a pessoa sair dele.
+        if com_atalhos:
             dados["atalhos"] = servico.atalhos(getattr(entrada, "inicio", None), getattr(entrada, "fim", None))
+        if com_dias:
+            dados["opcoes_de_dia"] = servico.opcoes_de_dia(getattr(entrada, "dia", None))
         if erro is None:
             dados.update(montar(servico, entrada))
     except SemBaseImportada as falta:
@@ -53,5 +57,5 @@ def operadores():
 def fichas():
     entrada, erro = ler_entrada(FichasEntrada, ROTULOS)
     return _responder("fichas.html", entrada, erro,
-                      lambda servico, e: {"tela": servico.fichas(e.situacao, e.busca)},
-                      tela=None, args=preenchidos(["situacao", "busca"]))
+                      lambda servico, e: {"tela": servico.fichas(e.situacao, e.busca, e.dia)},
+                      com_dias=True, tela=None, args=preenchidos(["situacao", "busca", "dia"]))

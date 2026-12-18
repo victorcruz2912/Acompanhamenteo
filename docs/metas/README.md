@@ -35,8 +35,8 @@ inicial do repositório, marcado pela tag `meta-02`.
 | [04](Meta04.md) | Indicadores (perguntas 1, 2, 4, 5, 6, 7 e 8; tempo de busca) | `meta/04-indicadores` | 14/12 | concluída |
 | [05](Meta05.md) | Alertas de disparidade (pergunta 3) | `meta/05-alertas` | 15/12 | concluída |
 | [06](Meta06.md) | Controle de acesso e privacidade | `meta/06-acesso` | 16/12 | concluída |
-| [07](Meta07.md) | Telas de acompanhamento, relatórios, filtros e acessibilidade | `meta/07-interface` | 16/12 | concluída |
-| 08 | Entrega: README, testes esperado × obtido, declaração de IA, revisão | `meta/08-entrega` | 17/12 | planejada |
+| [07](Meta07.md) | Telas de acompanhamento, relatórios, filtros e acessibilidade; percurso e alertas de fichas | `meta/07-interface` | 16 e 17/12 | concluída |
+| 08 | Entrega: README, testes esperado × obtido, declaração de IA, revisão | `meta/08-entrega` | 17 e 18/12 | planejada |
 
 As datas alvo das Metas 04 a 06 foram revistas em 14/12/2026: o fim de semana não foi usado
 para o desenvolvimento.

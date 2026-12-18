@@ -270,3 +270,73 @@
 </div>
 {% endif %}
 {% endmacro %}
+
+
+{# --- Fichas e alertas de fichas (ADR-0023) -------------------------------------------- #}
+
+{% macro ou_traco(valor, texto_oculto) %}{% if valor %}{{ valor }}{% else %}<span class="vazio" aria-hidden="true">—</span><span class="visualmente-oculto">{{ texto_oculto }}</span>{% endif %}{% endmacro %}
+
+
+{% macro prioridade(f) %}{% if f.urgente %}<span class="etiqueta-urgente">{{ icone('alerta') }}Urgente</span>{% else %}<span class="prioridade-normal">Normal</span>{% endif %}{% endmacro %}
+
+
+{% macro selo_da_ficha(f) %}
+<span class="selo {{ f.classe }}">{{ icone({'encontrada': 'check', 'em-busca': 'relogio'}.get(f.classe, 'x')) }}{{ f.situacao }}</span>
+{% if f.detalhe %}<span class="detalhe-selo">{{ f.detalhe }}</span>{% endif %}
+{% endmacro %}
+
+
+{# As tentativas da ficha: o número ("3 de 5") e, ao abrir, a data, quem buscou e o resultado de cada uma. #}
+{% macro tentativas_da_ficha(f) %}
+<span class="numero-tentativas">{{ f.tentativas }}</span>
+{% if f.lista %}
+<details class="tentativas">
+  <summary>Ver {{ 'a tentativa' if f.lista | length == 1 else 'as tentativas' }}</summary>
+  <ol>
+    {% for t in f.lista %}<li><strong>{{ t.numero }}</strong> {{ t.data }}: {{ t.quem }}, {{ t.resultado }}</li>{% endfor %}
+  </ol>
+</details>
+{% endif %}
+{% endmacro %}
+
+
+{# Um alerta de ficha: o nível escrito e o ícone vêm sempre junto da cor (a cor nunca vem sozinha). #}
+{% macro alerta_de_ficha(a) %}
+<li class="alerta-ficha {{ a.nivel }}">
+  <p class="nivel-alerta">{{ icone(a.icone) }}<span>{{ a.rotulo }}</span></p>
+  <div class="corpo-alerta">
+    <p class="titulo-alerta">{{ a.titulo }}</p>
+    {% if a.campos %}
+      <dl class="campos-alerta">
+        {% for rotulo, texto in a.campos %}<div><dt>{{ rotulo }}:</dt><dd>{% if rotulo == 'Ficha' %}<a href="{{ url_for('acompanhamento.fichas', busca=texto) }}">{{ texto }}</a>{% else %}{{ texto }}{% endif %}</dd></div>{% endfor %}
+      </dl>
+    {% endif %}
+    {% for d in a.detalhes %}<p class="detalhe-alerta">{{ d }}</p>{% endfor %}
+    {% if not a.campos %}<a class="ver-ficha" href="{{ url_for('acompanhamento.fichas', busca=a.id_ficha) }}">Ver a ficha {{ a.id_ficha }}</a>{% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+
+{# Os alertas do dia escolhido: urgentes e de atenção à mostra; os informativos, ao abrir. #}
+{% macro alertas_do_dia(q) %}
+<section class="cartao alertas-do-dia" id="alertas" aria-labelledby="titulo-alertas">
+  <div class="cartao-topo">
+    <div>
+      <h2 id="titulo-alertas">Alertas do dia {{ q.dia }}</h2>
+      <p class="subtitulo-cartao">{{ q.contagem }}. Do mais grave para o menos grave; um alerta por ficha.</p>
+    </div>
+  </div>
+  {% if q.principais %}
+    <ul class="lista-alertas">{% for a in q.principais %}{{ alerta_de_ficha(a) }}{% endfor %}</ul>
+  {% else %}
+    <p class="sem-alerta">Nenhum alerta urgente ou de atenção neste dia.</p>
+  {% endif %}
+  {% if q.informativos %}
+    <details class="informativos">
+      <summary>{{ 'Ver o alerta informativo' if q.informativos | length == 1 else 'Ver os ' ~ (q.informativos | length) ~ ' alertas informativos' }}</summary>
+      <ul class="lista-alertas">{% for a in q.informativos %}{{ alerta_de_ficha(a) }}{% endfor %}</ul>
+    </details>
+  {% endif %}
+</section>
+{% endmacro %}

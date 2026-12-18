@@ -118,7 +118,7 @@ Cria os dois usuários do `.env`, gravando no banco só o hash da senha
 | Perfil | Vê |
 |---|---|
 | Gestor (`GESTOR_LOGIN`) | Tudo, inclusive o alerta da pergunta 3, o tipo das ausências e a exportação |
-| Consulta (`CONSULTA_LOGIN`) | Os indicadores das perguntas 1, 2 e 4 a 8 |
+| Consulta (`CONSULTA_LOGIN`) | Os indicadores das perguntas 1, 2 e 4 a 8 e os alertas de fichas |
 
 Depois disso, as senhas podem ser apagadas do `.env`. Para trocar uma senha (ou desbloquear um
 usuário depois de 5 senhas erradas), mude-a no `.env` e rode o comando de novo.
@@ -153,16 +153,18 @@ O menu tem cinco telas ([ADR-0021](docs/adr/0021-cinco-telas-e-painel-de-produti
 |---|---|
 | **Acompanhar produtividade** (página inicial) | O painel do período (atalhos: período todo, última semana, último dia, ou outras datas): fichas encontradas por dia, fichas **ainda em busca** (pendências), em qual busca as fichas foram encontradas, resultado por área e as buscas de cada pessoa. Para o Gestor, também quem está fora do padrão dos colegas |
 | **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro |
-| **Fichas** | Cada ficha com a situação (encontrada ou não encontrada), quando foi encontrada e quem a encontrou; abas e busca pelo número |
+| **Fichas** | Cada ficha com a prioridade, a situação (encontrada, pendente ou não encontrada), as tentativas (a data, quem buscou e o resultado de cada uma), a data da distribuição, quando foi encontrada e quem a encontrou; abas e busca pelo número. Com o filtro **Dia**: as fichas daquele dia, a situação de cada uma no fim do dia e os **alertas do dia**, do mais grave para o menos grave ([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)) |
 | **Importar dados** (só o Gestor) | Enviar os 4 CSVs pela tela: trata os dados, **substitui a base** e mostra o resumo do tratamento (o mesmo que o passo 6) |
 | **Relatório** | O gerador do relatório de rotina: escolha os filtros e os assuntos e clique em **Gerar relatório** |
 
 Nas telas, os números aparecem simplificados (sem casas desnecessárias); o relatório e o CSV
 mantêm as casas completas. O tema escuro e o tamanho da letra ficam nos botões do topo.
 
-Para o Gestor, o **sino** no topo de todas as telas avisa quem está abaixo do padrão dos colegas
-no período todo da base, com os números, o link para a pessoa e o link para o cálculo
-([ADR-0022](docs/adr/0022-sino-de-alertas-e-cartao-de-buscas.md)).
+O **sino** no topo de todas as telas mostra os alertas de fichas urgentes e de atenção do último
+dia da base, com o link para todos os alertas do dia
+([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)). Para o Gestor, ele também avisa
+quem está abaixo do padrão dos colegas no período todo da base, com os números, o link para a
+pessoa e o link para o cálculo ([ADR-0022](docs/adr/0022-sino-de-alertas-e-cartao-de-buscas.md)).
 
 - **impressão:** toda tela imprime sem o menu e sem os formulários (Ctrl+P); no Relatório, há o
   botão "Imprimir ou salvar em PDF";

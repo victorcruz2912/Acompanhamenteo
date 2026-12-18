@@ -17,6 +17,7 @@ no campo `perguntas` (só para a documentação e os testes; não aparece na tel
 """
 from dataclasses import dataclass, field
 
+from backend.config import parametros as P
 from backend.services import formatacao as F
 from backend.services.acesso import VER_DISPARIDADE, VER_INDICADORES
 from backend.services.disparidade import FORA, Disparidade
@@ -91,8 +92,9 @@ SECOES = {s.nome: s for s in [
           "lançamento válido, nem como buscador, nem como responsável.",
           VER_INDICADORES, (PERIODO, EQUIPE, PESSOA), "7"),
     Secao("solicitacoes", "Solicitações atendidas e não atendidas",
-          "Atendida: ficha encontrada no período (REC conforme). Não atendida: registrada como não "
-          "localizada (PER) no período. Em aberto: sem uma das duas até a data final, à parte. "
+          "Atendida: ficha encontrada no período (REC conforme). Não atendida: encerrada sem localização "
+          f"no período, na {P.TENTATIVAS_PARA_PER}ª tentativa sem REC conforme ou pelo registro de não localizado (PER), o que "
+          "vier primeiro. Em aberto: ainda na fila na data final, à parte. "
           "O tempo das fichas em aberto é contado até o fim do período, como um mínimo.",
           VER_INDICADORES, (PERIODO,), "8"),
     Secao("qualidade", "Qualidade dos dados",

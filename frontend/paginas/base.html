@@ -25,23 +25,44 @@
           <button type="button" class="ferramenta" data-alternar-tema aria-pressed="false">{{ icone('lua', 'icone icone-lua') }}{{ icone('sol', 'icone icone-sol') }}<span class="visualmente-oculto">Tema escuro</span></button>
         </div>
         {% if sino %}
-          {% set n = sino.alertas | length %}
+          {# Sino (ADR-0022 e ADR-0023): os alertas de fichas do último dia da base, para quem vê as fichas,
+             e quem está abaixo do padrão dos colegas, só para quem vê a comparação. #}
+          {% set n = sino.quantidade %}
           <details class="sino" data-sino>
-            <summary class="ferramenta" title="Alertas">{{ icone('sino') }}{% if n %}<span class="contador" aria-hidden="true">{{ n }}</span>{% endif %}<span class="visualmente-oculto">Alertas: {% if n %}{{ n }} {{ 'pessoa' if n == 1 else 'pessoas' }} abaixo do padrão dos colegas{% else %}nenhum{% endif %}</span></summary>
+            <summary class="ferramenta" title="Alertas">{{ icone('sino') }}{% if n %}<span class="contador" aria-hidden="true">{{ n }}</span>{% endif %}<span class="visualmente-oculto">Alertas: {{ sino.descricao }}</span></summary>
             <div class="painel-sino">
               <p class="titulo-sino">Alertas</p>
-              <p class="periodo-sino">Período todo da base: {{ sino.periodo }}</p>
-              {% if sino.alertas %}
-                <ul class="lista-sino">
-                  {% for a in sino.alertas %}
-                    <li><a href="{{ url_for('acompanhamento.operadores', pessoa=a.id_colaborador) }}">{{ icone('seta-baixo') }}<span><strong>{{ a.nome }}</strong> está abaixo do padrão dos colegas<small>{{ a.detalhe }}</small></span></a></li>
-                  {% endfor %}
-                </ul>
-              {% else %}
-                <p class="vazio-sino">{{ sino.vazio }}</p>
+              {% if sino.fichas %}
+                {% set sf = sino.fichas %}
+                <p class="secao-sino">Fichas</p>
+                <p class="periodo-sino">Último dia da base: {{ sf.dia }}</p>
+                {% if sf.alertas %}
+                  <ul class="lista-sino fichas-sino">
+                    {% for a in sf.alertas %}
+                      <li><a class="{{ a.nivel }}" href="{{ url_for('acompanhamento.fichas', busca=a.id_ficha) }}">{{ icone(a.icone) }}<span><span class="nivel-sino">{{ a.rotulo }}</span><strong>{{ a.titulo }}</strong><small>{{ a.resumo }}</small></span></a></li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="vazio-sino">{{ sf.vazio }}</p>
+                {% endif %}
+                <a class="ligacao-sino" href="{{ url_for('acompanhamento.fichas', dia=sf.valor_do_dia, _anchor='alertas') }}">Ver todos os alertas do dia</a>
               {% endif %}
-              <p class="aviso-sino">{{ sino.aviso }}</p>
-              <a class="ligacao-sino" href="{{ url_for('relatorios.gerar', gerar=1, secao='atencao', _anchor='resultado') }}">Ver o cálculo no relatório</a>
+              {% if sino.produtividade %}
+                {% set sp = sino.produtividade %}
+                <p class="secao-sino">Produtividade</p>
+                <p class="periodo-sino">Período todo da base: {{ sp.periodo }}</p>
+                {% if sp.alertas %}
+                  <ul class="lista-sino">
+                    {% for a in sp.alertas %}
+                      <li><a href="{{ url_for('acompanhamento.operadores', pessoa=a.id_colaborador) }}">{{ icone('seta-baixo') }}<span><strong>{{ a.nome }}</strong> está abaixo do padrão dos colegas<small>{{ a.detalhe }}</small></span></a></li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="vazio-sino">{{ sp.vazio }}</p>
+                {% endif %}
+                <p class="aviso-sino">{{ sp.aviso }}</p>
+                <a class="ligacao-sino" href="{{ url_for('relatorios.gerar', gerar=1, secao='atencao', _anchor='resultado') }}">Ver o cálculo no relatório</a>
+              {% endif %}
             </div>
           </details>
         {% endif %}

@@ -7,7 +7,8 @@ from datetime import date
 
 from backend.services import acompanhamento as A
 from backend.services import telas as T
-from backend.services.consulta_de_fichas import ENCONTRADAS, consultar_fichas
+from backend.services.alertas import alertas_do_dia
+from backend.services.consulta_de_fichas import ENCONTRADAS, consultar_fichas, fichas_do_dia, filtrar, resumo_do_dia
 from backend.services.disparidade import ABAIXO, ACIMA, DENTRO, Disparidade, LinhaDisparidade, disparidade
 from tests.fabricas import PERIODO, Linhas, base_de_acompanhamento, cadastro
 
@@ -168,7 +169,7 @@ def test_comparacao_do_operador_traduz_a_situacao():
     assert "não avalia o desempenho de ninguém" in b1.aviso
 
 
-# --- Sino de alertas (ADR-0022) -----------------------------------------------------
+# --- Sino de alertas (ADR-0022 e ADR-0023) ------------------------------------------
 
 def _linha(pessoa, nome, situacao, encontradas=3, esperadas=7.2):
     return LinhaDisparidade(pessoa, nome, "Buscador", "Equipe 1", situacao, "motivo", 19, encontradas, esperadas,
@@ -180,7 +181,7 @@ def _comparacao(*linhas):
 
 
 def test_sino_mostra_so_quem_esta_abaixo_do_padrao_em_ordem_alfabetica():
-    sino = T.sino(_comparacao(_linha("B2", "Zélia Souza", ABAIXO), _linha("B1", "Carla Lima", ACIMA, 19, 12.8),
+    sino = T.sino_de_produtividade(_comparacao(_linha("B2", "Zélia Souza", ABAIXO), _linha("B1", "Carla Lima", ACIMA, 19, 12.8),
                               _linha("B3", None, ABAIXO, 1, 4.25), _linha("B4", "Ana Reis", DENTRO)))
     # Acima do padrão não é alerta; quem está dentro, também não. B3 sem nome no cadastro: o id.
     assert [(a.id_colaborador, a.nome) for a in sino.alertas] == [("B3", "B3"), ("B2", "Zélia Souza")]
@@ -192,33 +193,122 @@ def test_sino_mostra_so_quem_esta_abaixo_do_padrao_em_ordem_alfabetica():
 
 
 def test_sino_sem_ninguem_abaixo_ou_com_poucos_dados():
-    assert T.sino(_comparacao(_linha("B1", "Carla Lima", ACIMA))).alertas == []
-    assert T.sino(_comparacao()).vazio == "Ninguém abaixo do padrão dos colegas."
+    assert T.sino_de_produtividade(_comparacao(_linha("B1", "Carla Lima", ACIMA))).alertas == []
+    assert T.sino_de_produtividade(_comparacao()).vazio == "Ninguém abaixo do padrão dos colegas."
     # Na base pequena, ninguém tem as 10 tentativas mínimas: o grupo não pode ser comparado.
-    sino = T.sino(disparidade(base_de_acompanhamento(), PERIODO))
+    sino = T.sino_de_produtividade(disparidade(base_de_acompanhamento(), PERIODO))
     assert (sino.alertas, sino.vazio) == ([], "Poucos dados para comparar cada pessoa com os colegas.")
+
+
+def _alertas_de_05_03():
+    dia = date(2026, 3, 5)
+    return alertas_do_dia(consultar_fichas(base_de_acompanhamento(), dia), dia, True)
+
+
+def test_sino_junta_fichas_e_produtividade_e_conta_os_dois():
+    fichas = T.sino_de_fichas(_alertas_de_05_03(), date(2026, 3, 5))
+    # Em 05/03, F3 (urgente) estava na fila sem busca (urgente) e F5 foi encontrada (informativo, fica de fora).
+    assert [(a.id_ficha, a.nivel, a.rotulo, a.icone) for a in fichas.alertas] == [("F3", "urgente", "Urgente", "alerta")]
+    assert fichas.alertas[0].resumo == "F3 · Estava na fila e não foi buscada."
+    assert (fichas.dia, fichas.valor_do_dia) == ("05/03/2026", "2026-03-05")
+    produtividade = T.sino_de_produtividade(_comparacao(_linha("B2", "Zélia Souza", ABAIXO)))
+    sino = T.sino(fichas, produtividade)
+    assert sino.quantidade == 2
+    assert sino.descricao == "1 alerta de ficha e 1 pessoa abaixo do padrão dos colegas"
+    assert T.sino(fichas, None).descricao == "1 alerta de ficha"
+    assert T.sino(None, None) is None
+    vazio = T.sino(T.sino_de_fichas([], date(2026, 3, 5)), None)
+    assert (vazio.quantidade, vazio.descricao, vazio.fichas.vazio) == (
+        0, "nenhum", "Nenhuma ficha urgente ou que precise de atenção.")
 
 
 # --- Fichas -------------------------------------------------------------------------
 
+NOMES = {i: c.nome for i, c in cadastro().colaboradores.items()}
+
+
 def test_tela_de_fichas():
     todas = consultar_fichas(base_de_acompanhamento())
     encontradas = [f for f in todas if f.encontrada]
-    tela = T.tela_de_fichas(todas, encontradas, ENCONTRADAS, date(2026, 3, 15))
+    tela = T.tela_de_fichas(todas, encontradas, ENCONTRADAS, date(2026, 3, 15), NOMES)
     assert tela.referencia == "Situação no fim de 15/03/2026, último dia da base."
     assert [(a.rotulo, a.quantidade, a.atual) for a in tela.abas] == [
-        ("Todas", "5", False), ("Encontradas", "3", True), ("Não encontradas", "2", False)]
+        ("Todas", "5", False), ("Encontradas", "3", True), ("Pendentes", "1", False),
+        ("Não encontradas", "1", False), ("Com 5 tentativas", "0", False)]
     f1, f2, f5 = tela.linhas
     assert (f1.situacao, f1.quando, f1.quem, f1.quem_id) == ("Encontrada", "02/03/2026 às 10:00", "Pessoa B1", "B1")
-    assert f2.urgente and f2.quando == "03/03/2026 às 10:30"
+    assert (f1.prioridade, f1.tentativas, f1.detalhe) == ("Normal", "1 de 5", "na 1ª tentativa · busca encerrada")
+    assert f2.urgente and f2.prioridade == "Urgente" and f2.quando == "03/03/2026 às 10:30"
+    # F2: B2 buscou e devolveu na segunda; B1 encontrou na terça. Cada tentativa com a data, quem e o resultado.
+    assert [(x.numero, x.data, x.quem, x.resultado) for x in f2.lista] == [
+        ("1ª", "02/03/2026 (seg)", "Pessoa B2", "devolvida sem localizar"),
+        ("2ª", "03/03/2026 (ter)", "Pessoa B1", "encontrada (conferência conforme)")]
     # F5 não tem buscador identificado: a tela diz isso, sem link para uma pessoa.
     assert (f5.quem, f5.quem_id) == ("não identificado", None)
+    assert f5.distribuida is None                                   # a base pequena não tem DIS
+    assert tela.dia is None and tela.resumo == [] and tela.alertas is None
 
 
 def test_fichas_nao_encontradas_dizem_por_que():
     todas = consultar_fichas(base_de_acompanhamento())
-    linhas = {x.id_ficha: x for x in T.tela_de_fichas(todas, todas, None, date(2026, 3, 15)).linhas}
+    linhas = {x.id_ficha: x for x in T.tela_de_fichas(todas, todas, None, date(2026, 3, 15), NOMES).linhas}
     assert (linhas["F3"].classe, linhas["F3"].situacao, linhas["F3"].detalhe) == (
-        "em-busca", "Não encontrada", "ainda em busca")
-    assert (linhas["F4"].classe, linhas["F4"].detalhe, linhas["F4"].quando) == (
-        "nao-localizada", "dada como não localizada", None)
+        "em-busca", "Pendente", "volta para a fila do próximo dia útil")
+    assert (linhas["F4"].classe, linhas["F4"].situacao, linhas["F4"].detalhe, linhas["F4"].quando) == (
+        "nao-localizada", "Não encontrada", "não localizada (PER) com 1 de 5 tentativas", None)
+
+
+def test_tela_do_dia_mostra_a_tentativa_quem_buscou_e_os_alertas():
+    base, dia = base_de_acompanhamento(), date(2026, 3, 3)
+    ate = consultar_fichas(base, dia)
+    do_dia = fichas_do_dia(ate, dia, True)
+    tela = T.tela_do_dia(do_dia, filtrar(do_dia, None, None), None, dia, NOMES, resumo_do_dia(ate, dia),
+                         alertas_do_dia(ate, dia, True), True)
+    assert tela.dia == "03/03/2026 (ter)" and tela.aviso is None
+    assert [(d.rotulo, d.valor) for d in tela.resumo] == [
+        ("Distribuídas", "0"), ("Buscadas", "2"), ("Encontradas", "1"), ("Na fila", "1"),
+        ("Encerradas sem localização", "0")]
+    linhas = {x.id_ficha: x for x in tela.linhas}
+    assert (linhas["F2"].tentativa_do_dia, linhas["F2"].quem_buscou, linhas["F2"].resultado_do_dia) == (
+        "2 de 5", "Pessoa B1", "encontrada (conferência conforme)")
+    assert (linhas["F3"].tentativa_do_dia, linhas["F3"].resultado_do_dia) == ("1 de 5", "sem devolução registrada")
+    q = tela.alertas
+    assert (q.dia, q.valor_do_dia, q.contagem) == ("03/03/2026", "2026-03-03", "1 urgente · 1 informativo")
+    assert [a.id_ficha for a in q.principais] == ["F3"] and [a.id_ficha for a in q.informativos] == ["F2"]
+
+
+def test_casos_fora_da_regra_aparecem_no_dia_com_o_motivo():
+    # Casos que a base fornecida não tem, mas a de verificação pode ter. Na segunda, 09/03:
+    # - G1, encerrada na 5ª tentativa sem localização (06/03), é encontrada fora da regra (RN-025);
+    # - G2 é distribuída e não é buscada;
+    # - G3, devolvida na sexta, fica na fila sem busca, num dia em que o núcleo trabalhou;
+    # - G4, com 2 tentativas, recebe o PER sem ser buscada no dia.
+    linhas = Linhas()
+    for dia, quem in (("2026-03-02", "B1"), ("2026-03-03", "B1"), ("2026-03-04", "B1"), ("2026-03-05", "B1"),
+                      ("2026-03-06", "L1")):
+        linhas.add(dia, "08:30", "G1", "RED", "L1", quem).add(dia, "16:30", "G1", "DEV", "L1", quem)
+    (linhas.add("2026-03-09", "08:30", "G1", "RED", "L1", "B1")
+     .add("2026-03-09", "10:00", "G1", "REC", "L1", "B1", resultado="conforme")
+     .add("2026-03-09", "14:00", "G2", "DIS", "CH")
+     .add("2026-03-06", "08:30", "G3", "RED", "L1", "B2").add("2026-03-06", "16:30", "G3", "DEV", "L1", "B2"))
+    for dia in ("2026-03-05", "2026-03-06"):
+        linhas.add(dia, "08:30", "G4", "RED", "L1", "B1").add(dia, "16:30", "G4", "DEV", "L1", "B1")
+    linhas.add("2026-03-09", "09:00", "G4", "PER", "CH")
+    base, dia = linhas.base(), date(2026, 3, 9)
+    ate = consultar_fichas(base, dia)
+    do_dia = fichas_do_dia(ate, dia, True)
+    tela = T.tela_do_dia(do_dia, do_dia, None, dia, NOMES, resumo_do_dia(ate, dia), alertas_do_dia(ate, dia, True),
+                         True)
+    l = {x.id_ficha: x for x in tela.linhas}
+    assert (l["G1"].situacao, l["G1"].detalhe, l["G1"].tentativa_do_dia) == (
+        "Encontrada", "depois do encerramento (RN-025)", "não conta (já encerrada)")
+    assert [x.numero for x in l["G1"].lista] == ["1ª", "2ª", "3ª", "4ª", "5ª", "não conta"]
+    assert (l["G2"].situacao, l["G2"].detalhe, l["G2"].tentativa_do_dia) == (
+        "Pendente", "distribuída, ainda sem busca", "distribuída, sem busca no dia")
+    assert (l["G3"].tentativa_do_dia, l["G3"].detalhe) == ("na fila, sem busca no dia", "volta para a fila do próximo dia útil")
+    assert (l["G4"].situacao, l["G4"].tentativa_do_dia, l["G4"].resultado_do_dia) == (
+        "Não encontrada", "sem busca no dia", "não localizado (PER) registrado no dia")
+    assert [(d.rotulo, d.valor) for d in tela.resumo][-1] == ("Buscas fora da regra", "1")
+    # Todos de atenção, do tipo mais grave para o menos grave; a distribuída é informativa.
+    assert [a.id_ficha for a in tela.alertas.principais] == ["G4", "G3", "G1"]
+    assert [a.id_ficha for a in tela.alertas.informativos] == ["G2"]

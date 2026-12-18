@@ -256,6 +256,76 @@ def test_rn016_rec_conforme_em_outro_dia_e_sinalizado_e_vale_o_primeiro():
     assert resumir_fichas(resultado.lancamentos, resultado.prioridades, PERIODO)["F1"].data_achado == date(2026, 3, 2)
 
 
+def _rn025(resultado):
+    """As linhas sinalizadas pela RN-025 e a descrição (a mesma em todas as linhas do dia)."""
+    sinalizadas = [l for l in resultado.lancamentos if ocorrencias(l, "RN-025")]
+    return sinalizadas, {ocorrencias(l, "RN-025")[0].descricao for l in sinalizadas}
+
+
+def test_rn025_busca_depois_de_encontrada_e_sinalizada_e_continua_valendo():
+    linhas = (Linhas()
+              .add("2026-03-02", "08:30", "F1", "RED", "L1", "B1")
+              .add("2026-03-02", "10:00", "F1", "REC", "L1", "B1", resultado="conforme"))
+    _busca_de_um_dia(linhas, "2026-03-03", "B1")
+    resultado = linhas.tratar()
+    sinalizadas, descricoes = _rn025(resultado)
+    assert [l.linha for l in sinalizadas] == [4, 5]
+    assert all(l.sinalizado and not l.descartado for l in sinalizadas)   # continua na produção de quem buscou
+    assert descricoes == {"Busca em 03/03/2026, depois do encerramento da ficha em 02/03/2026 (encontrada): "
+                          "não conta como tentativa e não devolve a ficha para a fila"}
+    ficha = resumir_fichas(resultado.lancamentos, resultado.prioridades, PERIODO)["F1"]
+    assert (ficha.situacao, ficha.tentativas) == (ENCONTRADA, 1)
+
+
+def test_rn025_busca_depois_da_quinta_tentativa_sem_localizacao_e_sinalizada():
+    linhas = Linhas()
+    for dia in ("2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05"):
+        _busca_de_um_dia(linhas, dia, "B1")
+    _busca_de_um_dia(linhas, "2026-03-06", "L1")
+    _busca_de_um_dia(linhas, "2026-03-09", "B1")
+    resultado = linhas.tratar()
+    sinalizadas, descricoes = _rn025(resultado)
+    assert {l.data for l in sinalizadas} == {date(2026, 3, 9)}
+    assert descricoes == {"Busca em 09/03/2026, depois do encerramento da ficha em 06/03/2026 (não encontrada "
+                          "após 5 dias de busca): não conta como tentativa e não devolve a ficha para a fila"}
+    ficha = resumir_fichas(resultado.lancamentos, resultado.prioridades, PERIODO)["F1"]
+    assert (ficha.situacao, ficha.tentativas, ficha.encerrada_em) == (NAO_LOCALIZADA, 5, date(2026, 3, 6))
+
+
+def test_rn025_busca_depois_do_per_e_sinalizada():
+    linhas = Linhas()
+    _busca_de_um_dia(linhas, "2026-03-02", "B1")
+    _busca_de_um_dia(linhas, "2026-03-03", "B1")
+    linhas.add("2026-03-03", "16:52", "F1", "PER", "CH")
+    _busca_de_um_dia(linhas, "2026-03-04", "B1")
+    sinalizadas, descricoes = _rn025(linhas.tratar())
+    assert {l.data for l in sinalizadas} == {date(2026, 3, 4)}
+    assert "(registrada como não localizada (PER))" in descricoes.pop()
+
+
+def test_rn025_rec_conforme_depois_do_encerramento_sem_localizacao_torna_a_ficha_encontrada():
+    linhas = Linhas()
+    for dia in ("2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05"):
+        _busca_de_um_dia(linhas, dia, "B1")
+    _busca_de_um_dia(linhas, "2026-03-06", "L1")
+    (linhas.add("2026-03-09", "08:30", "F1", "RED", "L1", "B1")
+     .add("2026-03-09", "10:00", "F1", "REC", "L1", "B1", resultado="conforme"))
+    resultado = linhas.tratar()
+    _, descricoes = _rn025(resultado)
+    assert descricoes.pop().endswith("; o REC conforme vale, e a ficha passa a ser encontrada (regra 7)")
+    ficha = resumir_fichas(resultado.lancamentos, resultado.prioridades, PERIODO)["F1"]
+    assert (ficha.situacao, ficha.data_achado, ficha.tentativas) == (ENCONTRADA, date(2026, 3, 9), 5)
+
+
+def test_rn025_busca_dentro_das_tentativas_nao_e_sinalizada():
+    linhas = Linhas()
+    _busca_de_um_dia(linhas, "2026-03-02", "B1")
+    _busca_de_um_dia(linhas, "2026-03-03", "B1")
+    (linhas.add("2026-03-04", "08:30", "F1", "RED", "L1", "B1")
+     .add("2026-03-04", "10:00", "F1", "REC", "L1", "B1", resultado="conforme"))
+    assert _rn025(linhas.tratar()) == ([], set())
+
+
 def test_rn017_chefe_cobrindo_lider_de_ferias_e_valido():
     """Base real: o chefe registra etapas de líder durante as férias do líder (regra 4)."""
     l = _por_linha(Linhas().add("2026-03-04", "08:30", "F1", "RED", "CH", "B1").tratar())[2]

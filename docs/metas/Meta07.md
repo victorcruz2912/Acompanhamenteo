@@ -1,6 +1,6 @@
 # Meta 07: telas de acompanhamento, relatórios, filtros e acessibilidade
 
-- **Período:** 16/12/2026
+- **Período:** 16 e 17/12/2026
 - **Branch:** `meta/07-interface`
 - **Status:** concluída
 
@@ -34,6 +34,25 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   - o cartão "Tempo até encontrar" perdeu o tempo médio e virou **"Buscas até encontrar"**. O
     tempo médio continua no relatório;
   - o **Relatório** passou a levar direto ao resultado (ver os problemas encontrados).
+- **O percurso das fichas e os alertas de fichas**
+  ([ADR-0023](../adr/0023-percurso-da-ficha-fila-e-alertas.md)), pedidos pelo Victor em 17/12, com
+  as decisões dele sobre o que o dicionário não define:
+  - `percurso.py`: **a regra única** das tentativas, do encerramento e da fila do próximo dia útil.
+    A ficha não encontrada volta para a fila; a 5ª tentativa sem localização a encerra como "não
+    encontrada após 5 dias de busca", mesmo sem o PER; o PER antes da 5ª vale. A situação das
+    fichas (indicadores, painel e relatório), a tela Fichas, os alertas e a importação usam essa
+    mesma conta;
+  - **RN-025:** a busca registrada depois do encerramento é sinalizada e não conta como tentativa
+    (exceção: o REC conforme depois de um encerramento sem localização torna a ficha encontrada);
+  - **tela Fichas:** o filtro **Dia** (as fichas do dia, a tentativa do dia, quem buscou e a
+    situação no fim do dia, com um resumo), as abas Pendentes, Não encontradas e "Com 5 tentativas"
+    e, no fim da base, a prioridade, as tentativas e a data da distribuição;
+  - **alertas de fichas** (`alertas.py`): três níveis (URGENTE, Atenção e Informativo), um por
+    ficha, do mais grave para o menos grave, com ícone e rótulo além da cor;
+  - **sino:** os alertas urgentes e de atenção do último dia, para os dois perfis; os de
+    produtividade continuam só para o Gestor;
+  - nenhuma tabela, coluna ou migração mudou, e as respostas do desafio na base fornecida são as
+    mesmas.
 - **Os números das telas, sem cálculo novo:** `backend/services/acompanhamento.py` junta os
   indicadores existentes do jeito que cada tela precisa; `consulta_de_fichas.py` monta a lista de
   fichas com as regras de `fichas.py`; `telas.py` escreve os textos; `graficos.py` desenha os
@@ -71,7 +90,7 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   `frontend/css/estilo.css` (tela e impressão) e `frontend/javascript/imprimir.js`.
 - **O repositório dos indicadores passou a vir de `app.extensions`:** na aplicação é o do banco; nos
   testes de rota, um que lê os CSVs fornecidos, sem precisar importar a base no banco de teste.
-- **Testes:** 281 novos, 549 no total. Os testes cobrem:
+- **Testes:** 350 novos, 618 no total. Os testes cobrem:
   - os números do painel e dos operadores, com as contas feitas à mão numa base pequena
     (`base_de_acompanhamento`, em `tests/fabricas.py`): situação das fichas, em qual busca cada
     ficha foi encontrada, números de cada dia, áreas, pessoas e os dias de contexto de um período
@@ -93,9 +112,39 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
   - o filtro de pessoa nos pontos de atenção (a razão continua sendo a do grupo);
   - a evolução: semanas cortadas, semana 2 × semana 1, três semanas, uma semana só;
   - o formato do CSV (BOM, `;`, vírgula decimal, proteção contra fórmulas);
-  - a impressão, a estrutura acessível e a ausência de script e estilo dentro do HTML.
+  - a impressão, a estrutura acessível e a ausência de script e estilo dentro do HTML;
+  - o percurso das fichas (`test_percurso.py`), com casos montados à mão para cada cenário pedido:
+    encontrada na 1ª tentativa, não encontrada na 1ª, 4 tentativas sem localização, encontrada na
+    5ª, não encontrada na 5ª, vários registros no mesmo dia, conferência divergente, ficha
+    encerrada que não volta para a fila, fim de semana e feriado, PER antes da 5ª e o REC conforme
+    depois do encerramento;
+  - os alertas (`test_alertas.py`): cada tipo e nível, os textos, um alerta por ficha e a ordem;
+  - a RN-025 (`test_tratamento.py`), a pergunta 8 com a 5ª tentativa sem PER
+    (`test_indicadores.py`) e o dia 13/03 da base fornecida (`test_base_fornecida.py`);
+  - a tela Fichas num dia: as três datas separadas, a situação daquele dia, os filtros
+    combinados, a ordem dos alertas, o dia inválido e o sino dos dois perfis.
 
 ## Problemas encontrados e soluções
+
+- **A regra das tentativas estava em dois lugares.** A importação contava as tentativas (RN-015),
+  e a situação das fichas tinha a sua própria conta. Uma tela de fila feita por cima poderia
+  discordar das duas. Solução: `percurso.py`, usado por todos (ADR-0023, D1).
+- **Uma ficha com 5 tentativas sem localização e sem PER ficaria "em aberto" para sempre.** A
+  base fornecida não tem esse caso, mas a de verificação pode ter. Solução: a 5ª tentativa
+  encerra a ficha, e um alerta avisa que falta o PER (decisão do Victor, ADR-0023, D2).
+- **A aba "Não encontradas" misturava as pendentes com as encerradas.** Solução: abas separadas
+  (Pendentes e Não encontradas) e a aba "Com 5 tentativas".
+- **A situação de um dia passado precisava ser a daquele dia.** A F00052 foi encontrada em 13/03;
+  em 12/03, ela estava pendente, com 4 de 5 tentativas. Solução: o percurso é calculado com os
+  lançamentos até o fim do dia escolhido, como a decisão 5 do modelo de dados já previa.
+- **A base não informa feriados.** Um "próximo dia útil" com data poderia estar errado. Solução:
+  as mensagens não preveem a data, e um dia sem nenhum lançamento não gera o alerta de ficha sem
+  busca (decisão do Victor, ADR-0023, D8).
+- **A ordem de quem buscou num repasse.** Na F00077, em 13/03, a RED da Ana Ribeiro ("ficha
+  repassada no meio do dia") não tem hora e vem no arquivo antes da RED das 08:30 do Diego Fontes.
+  Pela ordem do arquivo, o repasse sairia invertido. Solução: a ordem segue a hora dos registros, e
+  o registro sem hora fica por último, como na premissa "Quem tinha a ficha": Diego Fontes → Ana
+  Ribeiro.
 
 - **"A função de gerar relatório não está funcionando."** O relatório era gerado (o servidor
   respondeu 200 às duas tentativas do Victor), mas a página recarregava no topo, com o relatório
@@ -185,27 +234,37 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
     tratar a pessoa ausente como sem registro;
   - no gerador: tirar o 403 por assunto; tirar a conferência de permissão do service; não avisar o
     filtro ignorado; não validar a equipe e a pessoa; inverter as semanas da evolução; errar a
-    semana 1 do gráfico; seguir a ordem do endereço em vez da ordem do relatório.
+    semana 1 do gráfico; seguir a ordem do endereço em vez da ordem do relatório;
+  - no percurso e nos alertas (ADR-0023): contar cada registro como tentativa, em vez de cada
+    dia; encerrar só depois da 5ª; não contar a divergente; tirar a exceção da regra 7; contar a
+    busca depois do encerramento; o PER não encerrar a ficha; pôr as encerradas na fila; ordenar o
+    repasse pelo arquivo, e não pela hora; inverter a ordem dos níveis; avisar ficha sem busca num
+    dia sem expediente; mais de um alerta por ficha; a urgente não encontrada virar informativo.
+    Na primeira rodada, a ordem do repasse só era pega por um teste de rota; ganhou um teste
+    unitário próprio.
 
 ## Como verificar
 
 | Verificação | Resultado esperado |
 |---|---|
-| `python -m pytest` | 549 testes aprovados |
+| `python -m pytest` | 618 testes aprovados |
 | Entrar como gestor | Abre Acompanhar produtividade, no período todo: 80 fichas encontradas (melhor dia 02/03, com 12); 12 ainda em busca (a mais antiga, F00066) e 6 não localizadas; 2 de 7 urgentes ainda em busca; 59% das fichas encontradas já na 1ª busca; Área 1 com 73% e Área 2 com 25%; fora do padrão dos colegas: Ana Ribeiro e Hugo Campos (abaixo) e Carla Mendes (acima) |
-| Sino, no topo (gestor) | Contador 2; ao abrir: Ana Ribeiro e Hugo Campos abaixo do padrão dos colegas ("Encontrou 3 fichas; ... o esperado era 7,2"), no período todo da base (02/03/2026 a 15/03/2026). O mesmo em todas as telas, inclusive com outro período escolhido |
+| Sino, no topo (gestor) | Contador 6. Fichas, último dia da base (13/03/2026): F00066 e F00079 (urgentes), F00053 e F00085 (atenção), e o link "Ver todos os alertas do dia". Produtividade: Ana Ribeiro e Hugo Campos abaixo do padrão dos colegas ("Encontrou 3 fichas; ... o esperado era 7,2"), no período todo da base (02/03/2026 a 15/03/2026). O mesmo em todas as telas, inclusive com outro período escolhido |
 | Atalho "Último dia" | 13/03/2026, com os 4 dias úteis anteriores mais claros nos gráficos e a média dos dias anteriores (8,8) |
 | Operadores → Carla Mendes | 19 fichas encontradas em 24 buscas; 3 buscas por dia disponível; 8 de 10 dias úteis (2 ausências); acima do padrão dos colegas (esperadas 12,8; foram 19) |
 | Operadores → Sérgio Andrade | 263 etapas registradas, por dia (o chefe não busca fichas) |
-| Fichas | Todas 98, Encontradas 80, Não encontradas 18; F00001 encontrada em 02/03/2026 às 09:25 por Elisa Prado; F00097 com "hora não registrada" |
-| Fichas → Não encontradas, buscar "f0006" | Só a F00066 (urgente, ainda em busca) |
+| Fichas | Todas 98, Encontradas 80, Pendentes 12, Não encontradas 6, Com 5 tentativas 11; F00001 encontrada em 02/03/2026 às 09:25 por Elisa Prado; F00097 com "hora não registrada"; o aviso dos alertas do último dia (2 urgentes · 2 de atenção · 17 informativos) |
+| Fichas → Pendentes, buscar "f0006" | Só a F00066 (urgente, 4 de 5: "vai para a 5ª e última tentativa") |
+| Fichas → Dia 13/03/2026 (sex) | 21 fichas; 6 distribuídas, 21 buscadas, 7 encontradas, 12 na fila e 2 encerradas sem localização. Alertas, nesta ordem: "FICHA URGENTE NA QUINTA TENTATIVA" (F00066), "FICHA URGENTE NÃO ENCONTRADA NO DIA 13/03/2026" (F00079), F00053 e F00085 (atenção) e os 17 informativos recolhidos. A F00052: distribuída em 09/03, tentativa 5 de 5, Marina Couto, encontrada em 13/03/2026 às 10:05. A F00077: "Diego Fontes → Ana Ribeiro" |
+| Fichas → Dia 12/03/2026 | A F00052 pendente, com 4 de 5 tentativas: a situação daquele dia |
+| `/fichas?dia=2026-03-14` | "14/03/2026 cai num fim de semana, sem expediente (regra 1 do dicionário). Escolha um dia útil." |
 | Importar dados, com os 4 CSVs da pasta `database/dados` | "Importação concluída", com o resumo do tratamento |
 | Relatório | O gerador, com todos os assuntos marcados, menos a qualidade dos dados |
 | Gerar relatório | A página desce sozinha até o relatório gerado |
 | Gerar com os filtros em branco | Pontos de atenção primeiro: C01 e C08 abaixo do padrão, C03 acima; taxas das áreas 71,9% e 23,0%. Evolução: semana 2 × semana 1 |
 | Gerar só os pontos de atenção, com a pessoa C03 | Só a linha do C03, com a razão 1,48 |
 | Gerar a evolução a partir de 09/03/2026 | Aviso de que o período tem uma semana só |
-| Entrar como consulta | Menu com quatro telas, sem "Importar dados" (e `/importar` dá 403); sem sino; nenhuma comparação com os colegas no painel nem em Operadores; no relatório, sem "Pontos de atenção" (`/relatorios/?secao=atencao` dá 403) e sem CSV |
+| Entrar como consulta | Menu com quatro telas, sem "Importar dados" (e `/importar` dá 403); o sino só com os alertas de fichas (contador 4), sem a parte de produtividade; nenhuma comparação com os colegas no painel nem em Operadores; no relatório, sem "Pontos de atenção" (`/relatorios/?secao=atencao` dá 403) e sem CSV |
 | Botões do topo | Tema escuro e letra maior; a escolha continua ao trocar de tela |
 | Celular (ou a janela estreita) | Uma coluna; o menu rola de lado; a tabela de fichas vira cartões |
 | Clicar em "Exportar ... em CSV" e abrir no Excel | Colunas separadas e acentos corretos |
@@ -213,7 +272,8 @@ perfis da Meta 06 e respondendo às 8 perguntas do desafio.
 
 ## Próximos passos
 
-- **Meta 08:**
-  - levar as limitações das ADRs 0018 e 0019 para `docs/limitacoes-e-melhorias.md`;
+- **Meta 08** (a ADR da entrega passou a ser a 0024):
+  - levar as limitações das ADRs 0018, 0019, 0022 e 0023 para `docs/limitacoes-e-melhorias.md`
+    (entre elas: o sistema calcula a fila, mas não distribui fichas; a base não informa feriados);
   - conferir as telas num navegador com um leitor de tela;
   - rodar tudo com uma base alterada.

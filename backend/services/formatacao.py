@@ -158,6 +158,20 @@ def plural(n: int, singular: str, plural_: str) -> str:
     return f"{inteiro(n)} {singular if n == 1 else plural_}"
 
 
+_ORDINAIS = ["primeira", "segunda", "terceira", "quarta", "quinta", "sexta", "sétima", "oitava", "nona", "décima"]
+_CARDINAIS = ["zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"]
+
+
+def ordinal(n: int) -> str:
+    """No feminino, como em "tentativa": 5 -> "quinta". Depois da décima, "11ª"."""
+    return _ORDINAIS[n - 1] if 1 <= n <= len(_ORDINAIS) else f"{n}ª"
+
+
+def por_extenso(n: int) -> str:
+    """No masculino, como em "dias": 5 -> "cinco". Depois de dez, o número."""
+    return _CARDINAIS[n] if 0 <= n < len(_CARDINAIS) else inteiro(n)
+
+
 def gerar_csv(cabecalho: list[str], linhas: list[list[str]]) -> str:
     """
     Monta o CSV já com os textos prontos. O módulo csv cuida das aspas: um nome com ";"

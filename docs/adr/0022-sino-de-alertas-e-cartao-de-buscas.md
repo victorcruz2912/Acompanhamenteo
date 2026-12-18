@@ -1,6 +1,8 @@
 # ADR-0022: Sino de alertas no topo e cartão de buscas no lugar do tempo médio
 
-- **Status:** aceita
+- **Status:** aceita. Em D1, o item "Quem vê" foi **substituído em parte pela
+  [ADR-0023](0023-percurso-da-ficha-fila-e-alertas.md)**: o perfil Consulta passa a ver o sino, só
+  com os alertas de fichas; os alertas de produtividade continuam só para o Gestor.
 - **Data:** 2026-12-17
 - **Decisores:** candidato(a) responsável pelo protótipo
 

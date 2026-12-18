@@ -33,13 +33,14 @@ Para criar uma nova ADR, copie o [modelo](0000-modelo.md) com o próximo número
 | [0019](0019-interface-dos-relatorios.md) | Gerador de relatório: filtros e assuntos escolhidos pela pessoa, com gráficos em SVG, CSV e impressão | aceita (página inicial substituída pela 0021) | 2026-12-16 |
 | [0020](0020-telas-de-acompanhamento.md) | Telas de acompanhamento: painel do dia, operadores, comparação e importação pela tela | aceita (telas D1 a D4 substituídas pela 0021; a importação continua) | 2026-12-16 |
 | [0021](0021-cinco-telas-e-painel-de-produtividade.md) | Reorganizar a interface em cinco telas, com o painel de produtividade como página inicial | aceita (cartão "Tempo até encontrar" substituído pela 0022) | 2026-12-16 |
-| [0022](0022-sino-de-alertas-e-cartao-de-buscas.md) | Sino de alertas no topo e cartão de buscas no lugar do tempo médio | aceita | 2026-12-17 |
+| [0022](0022-sino-de-alertas-e-cartao-de-buscas.md) | Sino de alertas no topo e cartão de buscas no lugar do tempo médio | aceita (quem vê o sino substituído em parte pela 0023) | 2026-12-17 |
+| [0023](0023-percurso-da-ficha-fila-e-alertas.md) | Calcular o percurso de cada ficha num só lugar, com a fila do próximo dia útil e os alertas de fichas | aceita | 2026-12-17 |
 
 ## Próximas decisões previstas
 
 | Nº | Decisão a tomar |
 |---|---|
-| 0023 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
+| 0024 | Execução pela comissão: como garantir que o projeto rode seguindo só o README |
 
 As definições dos indicadores, que não estavam previstas nesta lista, viraram a ADR-0015;
 por isso as decisões seguintes foram renumeradas (nenhuma delas tinha sido registrada).
@@ -50,4 +51,5 @@ seguintes foram renumeradas outra vez (nenhuma delas tinha sido registrada).
 A interface dos relatórios (Meta 07) também não tinha uma ADR prevista e virou a 0019; as
 telas de acompanhamento, na mesma Meta, viraram a 0020, e a reorganização em cinco telas, a
 0021. Os ajustes pedidos na conferência dessas telas (o sino de alertas e o cartão de buscas)
-viraram a 0022. A execução pela comissão passou a ser a 0023.
+viraram a 0022, e o percurso das fichas com os alertas de fichas, pedido em seguida, a 0023. A
+execução pela comissão passou a ser a 0024.

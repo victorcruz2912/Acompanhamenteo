@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 ROTULOS = {
     "inicio": "Data inicial", "fim": "Data final", "pessoa": "Operador",
-    "situacao": "Situação", "busca": "Número da ficha",
+    "situacao": "Situação", "busca": "Número da ficha", "dia": "Dia",
 }
 
 
@@ -37,8 +37,10 @@ class OperadoresEntrada(PeriodoEntrada):
 
 
 class FichasEntrada(_Entrada):
+    """Fichas: a aba, o número e o dia (em branco, o fim da base; ADR-0023)."""
     situacao: str | None = Field(default=None, max_length=20)
     busca: str | None = Field(default=None, max_length=30)
+    dia: date | None = None
 
 
 class ImportacaoEntrada(_Entrada):

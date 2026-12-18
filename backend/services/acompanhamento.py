@@ -23,6 +23,7 @@ from datetime import date, timedelta
 from fractions import Fraction
 
 from backend.config import parametros as P
+from backend.services.consulta_de_fichas import dias_com_lancamento
 from backend.services.disparidade import Tentativa, tentativas
 from backend.services.fichas import EM_ABERTO, ENCONTRADA, ResumoFicha
 from backend.services.importacao_service import BaseTratada
@@ -42,8 +43,8 @@ def _por_dia(total: int, dias: int) -> float | None:
 
 def ultimo_dia_com_registro(base: BaseTratada) -> date:
     """O último dia do período com algum lançamento válido (ou o fim do período, se não houver)."""
-    dias = [l.data for l in base.tratamento.validos() if l.data and base.periodo.contem(l.data)]
-    return max(dias, default=base.periodo.fim)
+    dias = dias_com_lancamento(base)
+    return dias[-1] if dias else base.periodo.fim
 
 
 def dias_do_grafico(base: BaseTratada, periodo: Periodo) -> list[tuple[date, bool]]:
@@ -131,7 +132,7 @@ class ResumoArea:
 class Produtividade:
     periodo: Periodo
     encontradas: int                    # encontradas no período
-    nao_localizadas: int                # dadas como não localizadas (PER) no período
+    nao_localizadas: int                # encerradas sem localização no período (5ª tentativa ou PER; ADR-0023)
     em_busca: list[ResumoFicha]         # em aberto no fim do período, da mais antiga para a mais nova
     urgentes: int                       # fichas urgentes, entre as do período
     urgentes_em_busca: int

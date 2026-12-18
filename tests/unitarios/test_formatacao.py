@@ -129,3 +129,9 @@ def test_datas_curtas_e_quando():
 def test_plural():
     assert [F.plural(n, "ficha", "fichas") for n in (0, 1, 2, 1500)] == [
         "0 fichas", "1 ficha", "2 fichas", "1.500 fichas"]
+
+
+def test_ordinal_e_numero_por_extenso_nas_mensagens_dos_alertas():
+    # "na quinta tentativa" e "após cinco dias de busca"; números grandes ficam em algarismos.
+    assert [F.ordinal(n) for n in (1, 5, 10, 11)] == ["primeira", "quinta", "décima", "11ª"]
+    assert [F.por_extenso(n) for n in (0, 5, 10, 11, 1500)] == ["zero", "cinco", "dez", "11", "1.500"]

@@ -36,7 +36,7 @@
           <h2 id="titulo-em-busca">Ainda em busca</h2>
           <p class="subtitulo-cartao">Fichas que ainda não foram encontradas</p>
         </div>
-        {{ m.abrir('Ver fichas', url_for('acompanhamento.fichas', situacao='nao_encontradas'), 'claro') }}
+        {{ m.abrir('Ver fichas', url_for('acompanhamento.fichas', situacao='pendentes'), 'claro') }}
       </div>
       <p class="numero-grande"><strong>{{ b.numero }}</strong> <span>{{ b.complemento }}</span></p>
       {% for frase in b.frases %}<p class="frase">{{ frase }}</p>{% endfor %}

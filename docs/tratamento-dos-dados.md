@@ -2,8 +2,9 @@
 
 Problemas encontrados na base fornecida (`database/dados/`) e o que foi feito com cada um.
 As regras estão em [regras-de-negocio.md](regras-de-negocio.md); os motivos, nas ADRs
-[0011](adr/0011-tratamento-no-nivel-do-campo.md), [0012](adr/0012-inserir-red-ausente.md) e
-[0014](adr/0014-representante-etapas-unicas-e-cadastro-por-campo.md).
+[0011](adr/0011-tratamento-no-nivel-do-campo.md), [0012](adr/0012-inserir-red-ausente.md),
+[0014](adr/0014-representante-etapas-unicas-e-cadastro-por-campo.md) e
+[0023](adr/0023-percurso-da-ficha-fila-e-alertas.md) (RN-025).
 
 Para reproduzir os números: `python -m database.seeds.importar`. Eles também são conferidos
 automaticamente pelo teste `tests/integracao/test_base_fornecida.py`.
@@ -39,7 +40,7 @@ automaticamente pelo teste `tests/integracao/test_base_fornecida.py`.
 | RN-010 | Id repetido em registros diferentes | 2 | id 374 (RED da F00059 e REC da F00048) | Ambos mantidos |
 | RN-013 | COM sem ENC | 1 | F00068 | Sinalizado |
 | RN-014 | Prioridade inconsistente | 2 | F00026, F00053 | Vale a predominante |
-| RN-015 | PER antes do previsto | 1 | F00085: 2 de 5 tentativas, sem líder na última | Mantida como não localizada, sinalizada |
+| RN-015 | PER antes do previsto | 1 | F00085: 2 de 5 tentativas, sem líder na última | Mantida como não localizada (vale o registro do chefe, ADR-0023), sinalizada; alerta de Atenção em 13/03 |
 
 ### Observações
 
@@ -51,6 +52,13 @@ automaticamente pelo teste `tests/integracao/test_base_fornecida.py`.
   deveria ser 364. Como a chave é própria, isso não afeta os cálculos.
 - **Dias úteis sem lançamento e sem ausência:** C02 em 10/03 e C07 em 11/03. Não é erro de
   registro a tratar, e sim um indicador (pergunta 7), apresentado na Meta 04.
+- **O percurso das fichas segue o fluxo** (ADR-0023). Toda ficha não encontrada foi buscada de
+  novo no dia útil seguinte, e toda ficha distribuída foi buscada no mesmo dia. Houve 11 quintas
+  tentativas, todas de líderes: 6 acharam o processo e 5 não, e nessas 5 o PER veio no mesmo dia.
+  Por isso a **RN-025** (busca depois do encerramento) não tem nenhuma ocorrência, e nenhuma ficha
+  ficou sem o PER depois da 5ª tentativa. Essas regras valem para a base de verificação e são
+  comprovadas por testes com casos montados à mão (`tests/unitarios/test_percurso.py`,
+  `test_alertas.py` e `test_tratamento.py`).
 
 ## O que parece erro, mas não é
 

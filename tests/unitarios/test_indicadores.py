@@ -247,3 +247,15 @@ def test_solicitacoes_sao_vistas_na_data_final_do_filtro():
     s2 = ind.solicitacoes(_tres_fichas().base(), SEMANA_2)
     assert (s2.atendidas, s2.nao_atendidas, s2.em_aberto) == (0, 1, 1)
     assert (s2.tempo_medio_encontradas_h, s2.tempo_medio_com_em_aberto_h) == (None, 327.5)
+
+
+def test_quinta_tentativa_sem_localizacao_e_nao_atendida_mesmo_sem_per():
+    # ADR-0023, decisão 1: a ficha é encerrada na 5ª tentativa (10/03, do líder), sem o PER.
+    l = Linhas()
+    for dia, quem in (("2026-03-04", "B1"), ("2026-03-05", "B1"), ("2026-03-06", "B1"), ("2026-03-09", "B1"),
+                      ("2026-03-10", "L1")):
+        l.add(dia, "08:30", "F1", "RED", "L1", quem).add(dia, "16:30", "F1", "DEV", "L1", quem)
+    s1 = ind.solicitacoes(l.base(), SEMANA_1)    # até 08/03: 3 tentativas, ainda em aberto
+    assert (s1.nao_atendidas, s1.em_aberto) == (0, 1)
+    s2 = ind.solicitacoes(l.base(), SEMANA_2)    # a 5ª foi em 10/03: não atendida na semana 2
+    assert (s2.nao_atendidas, s2.em_aberto) == (1, 0)
