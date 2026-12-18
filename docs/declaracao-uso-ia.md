@@ -1,11 +1,5 @@
 # Declaração de uso de inteligência artificial
 
-- **Autor da solução:** Victor Moreira Cruz
-- **Data:** 18/12/2026
-
-Declaro que usei ferramentas de inteligência artificial (IA) no desenvolvimento deste protótipo,
-como o desafio permite. Este documento informa quais ferramentas usei, para quê e como conferi o
-resultado.
 
 ## Ferramentas
 
@@ -19,8 +13,6 @@ O histórico de cada etapa está em [docs/metas](metas/README.md), e cada decis�
 
 ## Para que a IA foi usada
 
-- **Analisar o problema:** ler o dicionário de dados e a base fornecida, apontar as
-  inconsistências e levantar as perguntas que o dicionário não responde.
 - **Apresentar opções:** para cada decisão, a IA apresentou as alternativas, com prós, contras e
   uma recomendação. As decisões foram minhas, principalmente as regras de negócio que o dicionário
   não define (por exemplo, o grupo de comparação do alerta de disparidade, as tentativas e o
