@@ -102,11 +102,13 @@ erDiagram
 | `colaborador` | colaboradores.csv | Cadastro da equipe: função, equipe, horários e data de início (só o id é obrigatório) |
 | `tipo_atividade` | tipos_atividade.csv | As etapas do fluxo e a função que registra cada uma |
 | `ausencia` | ausencias.csv | Folgas e férias; no máximo uma por pessoa por dia |
-| `importacao` | gerada | A carga atual: origem, data, impressão digital dos arquivos, período e avisos |
+| `importacao` | gerada | A carga atual: origem, data, impressão digital dos arquivos, período, avisos e o texto dos 4 arquivos (`conteudo`, [ADR-0026](adr/0026-registros-pela-tela-e-planilha-online.md)) |
 | `ficha` | producao.csv | Cada ficha de busca, com a prioridade consolidada |
 | `lancamento` | producao.csv | Cada linha do arquivo, com os valores usados e as decisões do tratamento |
 | `ocorrencia` | gerada | Os motivos de cada tratamento, uma linha por regra aplicada |
 | `usuario` | `.env`, pelo comando `criar_usuarios` | Quem pode entrar no sistema: login, perfil, hash da senha e o estado do bloqueio por tentativas ([ADR-0018](adr/0018-controle-de-acesso.md)). Não se liga às outras tabelas e não é apagada por uma nova importação |
+| `registro_manual` | tela (Adicionar ficha e Adicionar colaborador) | Cada linha adicionada pela tela, como texto com as colunas do dicionário, com a impressão digital da base em que foi adicionada, quem e quando ([ADR-0026](adr/0026-registros-pela-tela-e-planilha-online.md)). **Não é apagada** na troca de base: volta quando a base é usada de novo |
+| `planilha_online` | tela Bases | A planilha do Google Planilhas conectada (no máximo uma): o identificador, quem conectou, a última conferência, a última mudança lida, a impressão digital da versão importada e o último erro ([ADR-0026](adr/0026-registros-pela-tela-e-planilha-online.md)). Não é apagada por uma nova importação |
 
 ## Decisões de modelagem
 
@@ -175,6 +177,8 @@ O banco recusa dados incoerentes, mesmo que o código erre. Cada restrição tem
 | `usuario` | `uq_usuario_login` | Cada login existe uma vez |
 | `usuario` | `ck_usuario_perfil_valido` | O perfil é um dos previstos em `parametros.PERFIS` |
 | `usuario` | `ck_usuario_falhas_nao_negativas` | O contador de senhas erradas nunca fica abaixo de zero |
+| `registro_manual` | `ck_registro_manual_arquivo_valido` | Só `colaboradores.csv` e `producao.csv` recebem linhas pela tela |
+| `planilha_online` | `ck_planilha_online_uma_so` | O sistema tem no máximo uma planilha online (id = 1) |
 
 As restrições de `colaborador` repetem as validações de entrada: uma linha inválida vira aviso
 antes de chegar ao banco, e o banco é a última linha de defesa.
@@ -201,6 +205,7 @@ foram escolhidos pelas consultas que a solução faz.
 | `ix_lancamento_responsavel_data` | Produção de líderes e chefe por dia (pergunta 1) |
 | `uq_ocorrencia_id_lancamento_regra` | Também serve de índice para juntar cada motivo ao seu lançamento |
 | `ix_ocorrencia_regra` | Contagens por regra no relatório de qualidade |
+| `ix_registro_manual_base` | Achar as linhas da tela de uma base, a cada importação |
 
 ## Carga
 
@@ -211,3 +216,8 @@ mesmo tempo sejam feitas uma depois da outra, e não se atrapalhem.
 
 A tabela `importacao` guarda a impressão digital (SHA-256) de cada arquivo lido: é possível
 provar exatamente qual base gerou os números apresentados.
+
+Registros adicionados pela tela ([ADR-0026](adr/0026-registros-pela-tela-e-planilha-online.md)): na
+importação, as linhas de `registro_manual` com a impressão digital da base entram no fim do arquivo
+e passam pelo mesmo tratamento. A impressão digital gravada continua sendo a dos arquivos originais.
+A planilha online usa a mesma importação: cada aba vira o texto de um CSV.

@@ -18,6 +18,9 @@ pydantic==2.14.4
 # --- Configuração ---
 python-dotenv==1.2.4      # lê o arquivo .env e carrega as variáveis de ambiente
 
+# --- Planilha online (ADR-0026) ---
+openpyxl==3.1.5           # lê a planilha que o Google Planilhas exporta (.xlsx)
+
 # --- Testes (ADR-0008) ---
 pytest==9.2.0
 pytest-cov==7.1.0         # mede a cobertura dos testes

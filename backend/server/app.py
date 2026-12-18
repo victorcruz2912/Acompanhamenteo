@@ -28,10 +28,12 @@ from flask import Flask
 from backend.config.ambiente import Configuracao, carregar_configuracao
 from backend.config.banco import criar_engine, criar_fabrica_de_sessoes
 from backend.config.parametros import MINUTOS_DE_INATIVIDADE, TAMANHO_MAXIMO_DO_ENVIO_MB
-from backend.controllers.apoio import CHAVE_REPOSITORIO_DE_INDICADORES
-from backend.controllers.importacao_controller import CHAVE_REPOSITORIO_DE_IMPORTACAO
+from backend.controllers.apoio import CHAVE_REPOSITORIO_DA_PLANILHA, CHAVE_REPOSITORIO_DE_INDICADORES
+from backend.controllers.importacao_controller import CHAVE_BAIXAR_PLANILHA, CHAVE_REPOSITORIO_DE_IMPORTACAO
+from backend.repositories import google_planilhas
 from backend.repositories.importacao_repository import ImportacaoRepository
 from backend.repositories.indicadores_repository import IndicadoresRepository
+from backend.repositories.planilha_online_repository import PlanilhaOnlineRepository
 from backend.routes.acesso_routes import acesso_bp
 from backend.routes.acompanhamento_routes import acompanhamento_bp
 from backend.routes.relatorios_routes import relatorios_bp
@@ -68,6 +70,8 @@ def create_app(configuracao: Configuracao | None = None) -> Flask:
     app.teardown_appcontext(fechar_sessao)
     app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = IndicadoresRepository  # trocável nos testes
     app.extensions[CHAVE_REPOSITORIO_DE_IMPORTACAO] = ImportacaoRepository    # idem
+    app.extensions[CHAVE_REPOSITORIO_DA_PLANILHA] = PlanilhaOnlineRepository  # idem (ADR-0026)
+    app.extensions[CHAVE_BAIXAR_PLANILHA] = google_planilhas.baixar           # o único acesso à internet
 
     registrar_controle_de_acesso(app)
     registrar_paginas(app)

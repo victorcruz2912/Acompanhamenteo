@@ -106,12 +106,12 @@
     </section>
 
     <section class="cartao" aria-labelledby="titulo-avisos">
-      <h2 id="titulo-avisos">Avisos das tabelas de apoio</h2>
-      <p class="subtitulo-cartao">Cadastro de colaboradores, tipos de atividade e ausências: um campo inválido fica vazio e a linha continua valendo; sem o identificador, a linha é ignorada.</p>
+      <h2 id="titulo-avisos">Avisos da leitura dos arquivos</h2>
+      <p class="subtitulo-cartao">Cadastro de colaboradores, tipos de atividade e ausências: um campo inválido fica vazio e a linha continua valendo; sem o identificador, a linha é ignorada. Em qualquer arquivo, valores além das colunas do cabeçalho são desconsiderados.</p>
       {% if tela.avisos %}
         <ul class="avisos-de-apoio">{% for a in tela.avisos %}<li>{{ a }}</li>{% endfor %}</ul>
       {% else %}
-        <p class="sucesso">{{ icone('check') }}<span>Nenhum aviso: as três tabelas vieram sem problemas.</span></p>
+        <p class="sucesso">{{ icone('check') }}<span>Nenhum aviso: os arquivos foram lidos sem problemas.</span></p>
       {% endif %}
     </section>
   {% endif %}

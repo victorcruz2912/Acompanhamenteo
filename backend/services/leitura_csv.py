@@ -55,16 +55,72 @@ class Cadastro:
         return None
 
 
-def _ler_linhas(arquivo: Path) -> list[tuple[int, dict[str, str]]]:
+FORMATO = "CSV em UTF-8, separado por ponto e vírgula, como diz o dicionário de dados"
+VALORES_A_MAIS = "_valores_a_mais"   # onde o leitor põe os valores além das colunas do cabeçalho
+
+
+def _ler_linhas(arquivo: Path, avisos: list[str]) -> list[tuple[int, dict[str, str]]]:
+    """
+    As linhas do arquivo, com o número de cada uma. Uma linha com MAIS valores do que o
+    cabeçalho (ex.: um ponto e vírgula sem aspas dentro da observação) não derruba a
+    importação: os valores a mais são desconsiderados, com aviso, e o restante da linha vale
+    (como um campo inválido, ADR-0014, P3). Um arquivo que não é CSV em UTF-8 interrompe a
+    importação com uma mensagem clara (ADR-0025).
+    """
     if not arquivo.exists():
         raise ErroDeImportacao(f"Arquivo não encontrado: {arquivo}")
-    with arquivo.open(encoding="utf-8-sig", newline="") as f:
-        leitor = csv.DictReader(f, delimiter=";")
-        faltando = [c for c in COLUNAS[arquivo.name] if c not in (leitor.fieldnames or [])]
-        if faltando:
-            raise ErroDeImportacao(f"{arquivo.name}: colunas ausentes {faltando}")
-        # Linha 1 é o cabeçalho, então a primeira linha de dados é a 2.
-        return [(n, {k: (v or "") for k, v in linha.items()}) for n, linha in enumerate(leitor, start=2)]
+    try:
+        with arquivo.open(encoding="utf-8-sig", newline="") as f:
+            leitor = csv.DictReader(f, delimiter=";", restkey=VALORES_A_MAIS)
+            cabecalho = leitor.fieldnames or []
+            faltando = [c for c in COLUNAS[arquivo.name] if c not in cabecalho]
+            if faltando:
+                dica = " O arquivo parece separado por vírgula." if len(cabecalho) == 1 and "," in cabecalho[0] else ""
+                raise ErroDeImportacao(f"{arquivo.name}: colunas ausentes: {', '.join(faltando)}.{dica} "
+                                       f"O arquivo precisa ser {FORMATO}.")
+            linhas = []
+            # Linha 1 é o cabeçalho, então a primeira linha de dados é a 2.
+            for n, linha in enumerate(leitor, start=2):
+                a_mais = [v for v in linha.pop(VALORES_A_MAIS, None) or [] if v and v.strip()]
+                if a_mais:  # um ponto e vírgula sobrando no fim da linha, sem valor, não é problema
+                    avisos.append(f"{arquivo.name}, linha {n}: {len(a_mais)} valor(es) além das colunas do "
+                                  "cabeçalho, desconsiderado(s) (um ponto e vírgula dentro de um campo?); "
+                                  "o restante da linha foi mantido")
+                linhas.append((n, {k: (v or "") for k, v in linha.items()}))
+            return linhas
+    except UnicodeDecodeError:
+        raise ErroDeImportacao(f"{arquivo.name} não está em UTF-8. O arquivo precisa ser {FORMATO} "
+                               "(no Excel: \"CSV UTF-8\").") from None
+    except csv.Error as erro:
+        raise ErroDeImportacao(f"{arquivo.name} não pôde ser lido ({erro}). O arquivo precisa ser {FORMATO}.") from None
+
+
+# As mensagens do Pydantic vêm em inglês; os avisos aparecem para a chefia (tela Qualidade dos dados).
+MOTIVOS = {
+    "missing": "vazio",
+    "string_too_short": "vazio",
+    "string_pattern_mismatch": "fora do formato esperado",
+    "int_parsing": "não é um número inteiro",
+    "int_from_float": "não é um número inteiro",
+    "date_parsing": "não é uma data válida",
+    "date_from_datetime_parsing": "não é uma data válida",
+    "date_from_datetime_inexact": "não é uma data válida",
+    "time_parsing": "não é um horário válido",
+}
+
+
+def _motivo(erro: dict) -> str:
+    """O motivo de um erro de validação, em português: "campo: motivo"."""
+    tipo, limites = erro["type"], erro.get("ctx") or {}
+    if tipo == "value_error":   # as regras do próprio projeto, já em português
+        texto = erro["msg"].removeprefix("Value error, ")
+    elif tipo in ("less_than_equal", "less_than"):
+        texto = f"acima do máximo ({limites.get('le', limites.get('lt'))})"
+    elif tipo in ("greater_than_equal", "greater_than"):
+        texto = f"abaixo do mínimo ({limites.get('ge', limites.get('gt'))})"
+    else:
+        texto = MOTIVOS.get(tipo, erro["msg"])
+    return f"{erro['loc'][0]}: {texto}" if erro["loc"] else texto
 
 
 def _validar(arquivo: Path, schema, avisos: list[str]) -> list:
@@ -77,7 +133,7 @@ def _validar(arquivo: Path, schema, avisos: list[str]) -> list:
        conjunto fica vazio, porque os campos só fazem sentido juntos.
     """
     validos = []
-    for n, linha in _ler_linhas(arquivo):
+    for n, linha in _ler_linhas(arquivo, avisos):
         try:
             validos.append(schema(**linha))
             continue
@@ -89,7 +145,7 @@ def _validar(arquivo: Path, schema, avisos: list[str]) -> list:
         for conjunto in schema.CONJUNTOS:
             if invalidos & conjunto or erro_de_conjunto:
                 invalidos |= conjunto
-        motivos = "; ".join(f"{e['loc'][0]}: {e['msg']}" if e["loc"] else e["msg"] for e in problemas)
+        motivos = "; ".join(_motivo(e) for e in problemas)
 
         if invalidos & schema.ESSENCIAIS:
             avisos.append(f"{arquivo.name}, linha {n}: ignorada ({motivos})")
@@ -140,5 +196,7 @@ def ler_cadastro(pasta: Path) -> Cadastro:
     return Cadastro(colaboradores, tipos, ausencias, avisos)
 
 
-def ler_producao(pasta: Path) -> list[LancamentoEntrada]:
-    return [LancamentoEntrada(linha=n, **linha) for n, linha in _ler_linhas(pasta / "producao.csv")]
+def ler_producao(pasta: Path, avisos: list[str] | None = None) -> list[LancamentoEntrada]:
+    """Os avisos da leitura (ex.: valores a mais numa linha) vão para a lista recebida."""
+    avisos = [] if avisos is None else avisos
+    return [LancamentoEntrada(linha=n, **linha) for n, linha in _ler_linhas(pasta / "producao.csv", avisos)]

@@ -24,6 +24,7 @@ ETAPAS_UNICAS_DA_FICHA = {DIS, ENC, COM, PER}  # ocorrem uma vez por ficha (flux
 CONFORME = "conforme"
 DIVERGENTE = "divergente"
 PRIORIDADE_URGENTE = "URGENTE"   # prioridade: "URGENTE ou NORMAL" (dicionário, campo prioridade)
+PRIORIDADE_NORMAL = "NORMAL"
 FUNCAO_LIDER = "Líder de equipe"
 FUNCAO_BUSCADOR = "Buscador"
 
@@ -76,3 +77,13 @@ TAMANHO_MAXIMO_DO_ENVIO_MB = 5  # os 4 arquivos juntos; acima disso, o envio é 
 # `python -m database.seeds.importar` carrega quando não recebe --pasta. Cada subpasta dela
 # com os 4 CSVs é outra base, que o Gestor pode escolher na tela Bases.
 PASTA_DAS_BASES = Path(__file__).resolve().parents[2] / "database" / "dados"
+
+# Registros adicionados na tela (ADR-0026). A folga semanal não entra em nenhum cálculo: o
+# formulário oferece os dias da semana escritos como na base ("terça", "nenhuma").
+FOLGAS_SEMANAIS = ("nenhuma", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+TAMANHO_MAXIMO_DA_OBSERVACAO = 200
+
+# Planilha online (ADR-0026): o Google Planilhas, lido pelo link de compartilhamento.
+SEGUNDOS_ENTRE_VERIFICACOES = 30   # com uma tela aberta, o sistema confere a planilha neste intervalo
+SEGUNDOS_PARA_BAIXAR_A_PLANILHA = 20
+TAMANHO_MAXIMO_DA_PLANILHA_MB = 10

@@ -21,7 +21,10 @@ TELAS = ["/produtividade", "/operadores", "/fichas", "/qualidade", "/bases"]
 
 
 class ImportacaoFalsa:
+    """Guarda o que receberia. Os registros adicionados pela tela (ADR-0026) ficam numa lista."""
     recebidas: list = []
+    registros: list = []      # (chave da base, registro)
+    guardada = None           # a base em uso que o "banco" devolveria (BaseGuardada)
 
     def __init__(self, sessao):
         pass
@@ -30,12 +33,23 @@ class ImportacaoFalsa:
         ImportacaoFalsa.recebidas.append(base)
         return 7
 
+    def registros_da_base(self, chave):
+        return [r for c, r in ImportacaoFalsa.registros if c == chave]
+
+    def guardar_registro(self, chave, registro):
+        ImportacaoFalsa.registros.append((chave, registro))
+
+    def base_guardada(self):
+        return ImportacaoFalsa.guardada
+
 
 @pytest.fixture
 def app(app, base_fornecida):
     app.extensions[CHAVE_REPOSITORIO_DE_INDICADORES] = lambda sessao: RepositorioFixo(base_fornecida)
     app.extensions[CHAVE_REPOSITORIO_DE_IMPORTACAO] = ImportacaoFalsa
     ImportacaoFalsa.recebidas = []
+    ImportacaoFalsa.registros = []
+    ImportacaoFalsa.guardada = None
     return app
 
 
@@ -487,6 +501,11 @@ def test_o_nome_do_arquivo_enviado_e_ignorado(gestor):
     ({"ausencias": (io.BytesIO(b""), "")}, "Faltou: ausencias.csv"),
     ({"producao": (io.BytesIO(b"a;b\n1;2\n"), "producao.csv")}, "colunas ausentes"),
     ({"colaboradores": (io.BytesIO(b"\xff\xfe\x00 lixo"), "colaboradores.csv")}, "UTF-8"),
+    # Salvo pelo Excel como "CSV" comum (Windows-1252): uma mensagem clara, e não o erro do Python (ADR-0025)
+    ({"colaboradores": (io.BytesIO((PASTA_DA_BASE / "colaboradores.csv").read_text(encoding="utf-8-sig")
+                                   .encode("cp1252")), "colaboradores.csv")}, "colaboradores.csv não está em UTF-8"),
+    ({"producao": (io.BytesIO(b"id_lancamento,data,hora\n1,2026-03-02,08:00\n"), "producao.csv")},
+     "O arquivo parece separado por vírgula"),
     ({"inicio": "2026-03-02"}, "Período inválido"),
     ({"inicio": "2026-03-15", "fim": "2026-03-02"}, "Período inválido"),
 ])
@@ -495,6 +514,7 @@ def test_importacao_recusada_nao_troca_a_base(gestor, trocar, mensagem):
 
     assert resposta.status_code == 400
     assert mensagem in _html(resposta)
+    assert "codec" not in _html(resposta)
     assert ImportacaoFalsa.recebidas == []
 
 

@@ -24,6 +24,9 @@ O histórico da construção está em [`docs/metas/`](docs/metas/README.md).
 O modelo de dados, as regras e o tratamento da base estão em
 [`docs/modelo-de-dados.md`](docs/modelo-de-dados.md), [`docs/regras-de-negocio.md`](docs/regras-de-negocio.md)
 e [`docs/tratamento-dos-dados.md`](docs/tratamento-dos-dados.md).
+O que o protótipo não faz e as melhorias sugeridas estão em
+[`docs/limitacoes-e-melhorias.md`](docs/limitacoes-e-melhorias.md), e o uso de inteligência
+artificial está declarado em [`docs/declaracao-uso-ia.md`](docs/declaracao-uso-ia.md).
 
 ## Pré-requisitos
 
@@ -100,7 +103,7 @@ Lê os 4 CSVs de `database/dados/` (a base padrão do sistema, parâmetro `PASTA
 aplica o tratamento dos dados e grava no banco. Ao final, mostra um resumo: lançamentos
 descartados e sinalizados, situação das fichas e a verificação de coerência.
 
-Para importar **outra base** com a mesma estrutura, há três jeitos
+Para importar **outra base** com a mesma estrutura, há quatro jeitos
 ([ADR-0024](docs/adr/0024-bases-e-qualidade-dos-dados-na-tela.md)). Todos substituem a base
 inteira:
 
@@ -112,9 +115,18 @@ inteira:
 
 2. pela tela **Bases** (perfil Gestor): salve os 4 CSVs numa subpasta de `database/dados/` e clique
    em "Usar esta base";
-3. pela tela **Bases**, enviando os 4 arquivos.
+3. pela tela **Bases**, enviando os 4 arquivos;
+4. pela tela **Bases**, conectando uma **planilha online** do Google Planilhas (opcional, precisa de
+   internet; veja "Adicionar dados pela tela e planilha online", abaixo).
 
 O período é inferido dos dados. Para informá-lo: `--inicio 2026-03-02 --fim 2026-03-15`.
+
+Uma linha com problema **não interrompe** a importação: ela é tratada pelas regras e aparece na tela
+**Qualidade dos dados**. Um arquivo fora do formato do dicionário (que não está em UTF-8, separado
+por vírgula ou sem uma coluna) é recusado com uma mensagem que diz qual arquivo e por quê, e nada é
+gravado: a base anterior continua em uso
+([ADR-0025](docs/adr/0025-execucao-pela-comissao.md)). No Excel, salve como **"CSV UTF-8
+(delimitado por vírgulas)"**: com o Windows em português, o Excel separa os campos com ponto e vírgula.
 
 O projeto traz uma **base de teste**, em `database/dados/base-de-teste/`: outra equipe, 3 semanas
 e 32 inconsistências plantadas, com o resultado esperado no `LEIAME.md` da pasta. Para usá-la:
@@ -145,7 +157,15 @@ usuário depois de 5 senhas erradas), mude-a no `.env` e rode o comando de novo.
 python -m pytest
 ```
 
+O resultado esperado é **821 passed**. Os testes usam só o banco de teste
+(`DATABASE_URL_TESTE`) e não acessam a internet. Entre eles, a base de teste e bases alteradas a partir
+da fornecida (outros códigos e datas, linhas com problemas, arquivos fora do formato), que conferem
+que o sistema funciona com uma base de verificação
+([ADR-0025](docs/adr/0025-execucao-pela-comissao.md)).
+
 Para ver também a cobertura: `python -m pytest --cov=backend --cov-report=term-missing`.
+
+O CI do GitHub roda os mesmos testes e os passos 5 a 7 deste README numa máquina limpa, a cada envio.
 
 ### 9. Rodar a aplicação
 
@@ -169,11 +189,11 @@ O menu tem seis telas ([ADR-0021](docs/adr/0021-cinco-telas-e-painel-de-produtiv
 | Tela | O que mostra |
 |---|---|
 | **Acompanhar produtividade** (página inicial) | O painel do período (atalhos: período todo, última semana, último dia, ou outras datas): fichas encontradas por dia, fichas **ainda em busca** (pendências), em qual busca as fichas foram encontradas, resultado por área e as buscas de cada pessoa. Para o Gestor, também quem está fora do padrão dos colegas |
-| **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro |
-| **Fichas** | Cada ficha com a prioridade, a situação (encontrada, pendente ou não encontrada), as tentativas (a data, quem buscou e o resultado de cada uma), a data da distribuição, quando foi encontrada e quem a encontrou; abas e busca pelo número. Com o filtro **Dia**: as fichas daquele dia, a situação de cada uma no fim do dia e os **alertas do dia**, do mais grave para o menos grave ([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)) |
+| **Operadores** | A lista com os nomes; ao escolher um, a produção da pessoa no período: buscas por dia, fichas encontradas, dias disponíveis, jornada em busca e dias sem registro. Para o Gestor, o botão **Adicionar colaborador** |
+| **Fichas** | Cada ficha com a prioridade, a situação (encontrada, pendente ou não encontrada), as tentativas (a data, quem buscou e o resultado de cada uma), a data da distribuição, quando foi encontrada e quem a encontrou; abas e busca pelo número. Com o filtro **Dia**: as fichas daquele dia, a situação de cada uma no fim do dia e os **alertas do dia**, do mais grave para o menos grave ([ADR-0023](docs/adr/0023-percurso-da-ficha-fila-e-alertas.md)). Para o Gestor, o botão **Adicionar ficha** |
 | **Qualidade dos dados** | O que o tratamento fez com a planilha da base em uso: o resumo, cada regra com o que veio e o que o sistema fez, e cada registro tratado (a linha da planilha, a ficha, o valor que veio e o valor usado, o motivo), em abas: problemas, descartados, sinalizados, corrigidos e situações válidas. Para o Gestor, o CSV com todos os registros |
 | **Relatório** | O gerador do relatório de rotina: escolha os filtros e os assuntos e clique em **Gerar relatório** |
-| **Bases** (só o Gestor) | Quantas bases o sistema tem, qual está em uso e qual é a padrão (o parâmetro `PASTA_DAS_BASES`); "Usar esta base" troca a base em uso, e o envio dos 4 CSVs também. As duas formas **substituem a base** e mostram o resumo do tratamento (o mesmo que o passo 6) |
+| **Bases** (só o Gestor) | Quantas bases o sistema tem (as pastas e a planilha online), qual está em uso e qual é a padrão (o parâmetro `PASTA_DAS_BASES`); "Usar esta base" troca a base em uso, e o envio dos 4 CSVs também. As duas formas **substituem a base** e mostram o resumo do tratamento (o mesmo que o passo 6). Também conecta a **planilha online** |
 
 Nas telas, os números aparecem simplificados (sem casas desnecessárias); o relatório e o CSV
 mantêm as casas completas. O tema escuro e o tamanho da letra ficam nos botões do topo.
@@ -200,6 +220,27 @@ Onde está a resposta de cada pergunta do desafio:
 | 5 e 6 | Relatório → Tempo em busca e distribuição da jornada; o % da jornada também no painel e em Operadores |
 | 7 | Relatório → Dias sem lançamento e sem ausência; também no painel e em Operadores |
 | 8 | Relatório → Solicitações atendidas e não atendidas; no painel (encontradas e ainda em busca) e em Fichas |
+
+### Adicionar dados pela tela e planilha online (opcional)
+
+[ADR-0026](docs/adr/0026-registros-pela-tela-e-planilha-online.md). Nada disso é preciso para
+avaliar o sistema com a base fornecida ou com outra base.
+
+- **Adicionar ficha** (tela Fichas) e **Adicionar colaborador** (tela Operadores), só para o Gestor:
+  o registro vira uma linha a mais da planilha e passa pelas **mesmas regras de tratamento**. A tela
+  mostra na hora se ele entrou nos cálculos, foi sinalizado ou foi descartado. Os registros **ficam
+  com a base**: somem se outra base for usada e voltam quando ela for usada de novo.
+- **Planilha online**, na tela Bases:
+  1. no Google Planilhas, crie uma planilha com 4 abas chamadas `colaboradores`, `tipos_atividade`,
+     `producao` e `ausencias`, cada uma com o cabeçalho na linha 1 e as colunas dos CSVs (dá para
+     importar os CSVs de `database/dados/`: Arquivo > Importar > Inserir nova página);
+  2. Compartilhar > Acesso geral: "Qualquer pessoa com o link" (Leitor) > Copiar link;
+  3. na tela Bases, cole o link em "Adicionar uma base online" e clique em "Conectar e usar esta base".
+
+  A planilha passa a ser a base em uso. Com uma tela do sistema aberta, ele confere a planilha a
+  cada 30 segundos: digite uma linha nova na aba `producao` e, em até 30 segundos, a tela avisa e se
+  atualiza. "Sincronizar agora" confere na hora. Com a planilha em uso, os botões "Adicionar" ficam
+  desligados: os dados entram pela planilha.
 
 Toda página, menos `/entrar` e `/saude`, exige login. A sessão expira depois de 30 minutos
 sem uso, e 5 senhas erradas seguidas bloqueiam o usuário por 15 minutos.

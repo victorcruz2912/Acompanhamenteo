@@ -50,3 +50,18 @@ jobs:
 
       - name: Rodar os testes com cobertura
         run: python -m pytest --cov=backend --cov-report=term-missing
+
+      # ADR-0025: os passos 5 a 7 do README, como a comissão vai rodar, numa máquina limpa.
+      # As senhas valem só para este banco temporário, apagado ao final.
+      - name: Seguir o README (tabelas, as duas bases do projeto e os usuários)
+        env:
+          SECRET_KEY: chave-usada-somente-neste-teste-do-ci
+          GESTOR_LOGIN: chefe
+          GESTOR_SENHA: senhaci123
+          CONSULTA_LOGIN: consulta
+          CONSULTA_SENHA: senhaci456
+        run: |
+          alembic upgrade head
+          python -m database.seeds.importar --pasta database/dados/base-de-teste
+          python -m database.seeds.importar
+          python -m database.seeds.criar_usuarios

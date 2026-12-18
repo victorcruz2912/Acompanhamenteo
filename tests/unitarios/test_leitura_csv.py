@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.services.leitura_csv import ErroDeImportacao, ler_cadastro
+from backend.services.leitura_csv import ErroDeImportacao, ler_cadastro, ler_producao
 
 BASE = Path(__file__).resolve().parents[2] / "database" / "dados"
 
@@ -120,3 +120,49 @@ def test_ausencia_repetida_mantem_a_primeira(pasta):
     cadastro = ler_cadastro(pasta)
     assert len(cadastro.ausencias) == 18
     assert any("repetida" in aviso for aviso in cadastro.avisos)
+
+# --- Arquivos fora do formato (ADR-0025: a base de verificação pode ter outras inconsistências) ---
+
+def test_valores_a_mais_numa_linha_viram_aviso_e_o_restante_da_linha_vale(pasta):
+    """Ex.: um ponto e vírgula sem aspas dentro de um campo. Antes, derrubava a importação."""
+    _acrescentar(pasta, "colaboradores.csv",
+                 "C99;Fulano;Buscador;Equipe 1;08:00;17:00;12:00;8;terça;2024-01-01;sobrou;outro")
+    cadastro = ler_cadastro(pasta)
+    assert cadastro.colaboradores["C99"].funcao == "Buscador"
+    assert any("linha 13: 2 valor(es) além das colunas do cabeçalho" in aviso for aviso in cadastro.avisos)
+
+
+def test_ponto_e_virgula_sobrando_no_fim_da_linha_nao_gera_aviso(pasta):
+    _acrescentar(pasta, "colaboradores.csv", "C99;Fulano;Buscador;Equipe 1;08:00;17:00;12:00;8;terça;2024-01-01;")
+    cadastro = ler_cadastro(pasta)
+    assert "C99" in cadastro.colaboradores and cadastro.avisos == []
+
+
+def test_producao_com_valores_a_mais_mantem_a_linha_com_aviso(pasta):
+    _acrescentar(pasta, "producao.csv", "9999;2026-03-03;09:00;F00001;NORMAL;RED;C10;C01;Área 1;;obs com ; dentro")
+    avisos = []
+    entrada = ler_producao(pasta, avisos)[-1]
+    assert (entrada.id_lancamento, entrada.codigo_atividade, entrada.observacao) == ("9999", "RED", "obs com ")
+    assert len(avisos) == 1 and avisos[0].startswith("producao.csv, linha 697: 1 valor(es)")
+
+
+def test_arquivo_que_nao_esta_em_utf8_interrompe_com_mensagem_clara(pasta):
+    texto = (pasta / "colaboradores.csv").read_text(encoding="utf-8-sig")
+    (pasta / "colaboradores.csv").write_bytes(texto.encode("cp1252"))  # "CSV" comum do Excel
+    with pytest.raises(ErroDeImportacao, match="colaboradores.csv não está em UTF-8"):
+        ler_cadastro(pasta)
+
+
+def test_arquivo_separado_por_virgula_recebe_a_dica(pasta):
+    (pasta / "ausencias.csv").write_text("id_colaborador,data,tipo\nC01,2026-03-03,folga\n", encoding="utf-8")
+    with pytest.raises(ErroDeImportacao, match="parece separado por vírgula"):
+        ler_cadastro(pasta)
+
+
+def test_motivos_dos_avisos_em_portugues(pasta):
+    """Os avisos aparecem para a chefia (tela Qualidade dos dados): sem as mensagens em inglês do Pydantic."""
+    _acrescentar(pasta, "colaboradores.csv", "C99;Fulano;Buscador;;08:00;17:00;12:00;99;terça;ontem")
+    aviso = next(a for a in ler_cadastro(pasta).avisos if "linha 13" in a)
+    for motivo in ("equipe: vazio", "jornada_diaria_h: acima do máximo (24)", "data_inicio: não é uma data válida"):
+        assert motivo in aviso
+    assert "should" not in aviso

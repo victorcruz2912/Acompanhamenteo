@@ -10,7 +10,7 @@
   <script src="{{ url_for('static', filename='javascript/interface.js') }}" defer></script>
   <script src="{{ url_for('static', filename='javascript/imprimir.js') }}" defer></script>
 </head>
-<body class="{% block classe %}aplicacao{% endblock %}">
+<body class="{% block classe %}aplicacao{% endblock %}"{% if planilha_em_uso %} data-verificar-planilha="{{ url_for('acompanhamento.verificar_planilha') }}" data-intervalo="{{ segundos_entre_verificacoes }}"{% endif %}>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
   <header class="topo">
     <div class="topo-interno">
@@ -95,5 +95,9 @@
   <main id="conteudo" tabindex="-1">
     {% block conteudo %}{% endblock %}
   </main>
+  {% if planilha_em_uso %}
+    {# Planilha online (ADR-0026): aparece quando a conferência automática (interface.js) acha uma mudança. #}
+    <p id="aviso-de-sincronizacao" class="aviso aviso-de-sincronizacao" role="status" hidden>{{ icone('sincronizar') }}<span>A planilha online mudou. <a href="">Atualizar a tela</a></span></p>
+  {% endif %}
 </body>
 </html>

@@ -9,6 +9,7 @@
     <div>
       <h1>Fichas{% if tela and tela.dia %} <span class="dia-escolhido">{{ tela.dia }}</span>{% endif %}</h1>
       <p class="subtitulo">{% if tela %}{{ tela.referencia }}{% else %}A situação de cada ficha, as tentativas e quem a encontrou.{% endif %}</p>
+      {{ m.botao_adicionar('Adicionar ficha', 'acompanhamento.adicionar_ficha') }}
     </div>
     <form class="pesquisa" method="get" action="{{ url_for('acompanhamento.fichas') }}" role="search" aria-label="Filtrar as fichas">
       {% if args.get('situacao') %}<input type="hidden" name="situacao" value="{{ args.get('situacao') }}">{% endif %}

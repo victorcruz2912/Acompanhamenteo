@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Adicionar ficha{% endblock %}
+{% block conteudo %}
+  {# Adicionar ficha (ADR-0026): um registro de uma etapa da ficha, como uma linha a mais de
+     producao.csv. Passa pelas mesmas regras de tratamento das linhas da planilha. Só o Gestor. #}
+  {% set v = valores %}
+  <p class="voltar"><a href="{{ url_for('acompanhamento.fichas') }}">{{ icone('voltar') }}Fichas</a></p>
+  <div class="cabecalho-da-pagina">
+    <div>
+      <h1>Adicionar ficha</h1>
+      <p class="subtitulo">Cada registro é uma etapa da ficha (distribuição, busca, recebimento...). Para uma ficha nova, comece pela distribuição.</p>
+    </div>
+  </div>
+
+  {{ m.erros(None, sem_base) }}
+  {% if bloqueado %}<p class="aviso" role="alert">{{ icone('info') }}<span>{{ bloqueado }}</span></p>{% endif %}
+  {% for e in erros %}<p class="erro" role="alert">{{ icone('alerta') }}<span>{{ e }}</span></p>{% endfor %}
+
+  {% if sucesso %}
+    {% set j = sucesso.julgamento %}
+    <section class="cartao resultado" aria-labelledby="titulo-sucesso">
+      <h2 id="titulo-sucesso" role="status">{{ icone('check') }} {{ sucesso.texto }}</h2>
+      {% if j %}
+        <p class="{{ 'sucesso' if j.situacao == 'entrou' else 'aviso' }}">{{ icone('check' if j.situacao == 'entrou' else 'alerta') }}<span>{{ j.texto }}</span></p>
+        {% if j.motivos %}<ul class="motivos">{% for motivo in j.motivos %}<li>{{ motivo }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+      <p class="botoes">
+        <a class="botao" href="{{ url_for('acompanhamento.fichas', busca=sucesso.entrada.id_ficha) }}">{{ icone('fichas') }}Ver a ficha {{ sucesso.entrada.id_ficha }}</a>
+        <a href="{{ url_for('acompanhamento.qualidade') }}">Ver a qualidade dos dados</a>
+      </p>
+    </section>
+  {% endif %}
+
+  {% if opcoes and not bloqueado %}
+    {% set o = opcoes %}
+    <form method="post" action="{{ url_for('acompanhamento.adicionar_ficha') }}" class="filtros cadastro" aria-label="Adicionar um registro de ficha">
+      <fieldset>
+        <legend>A ficha</legend>
+        <div class="campos">
+          <p><label for="id_ficha">Ficha</label>
+             <input type="text" id="id_ficha" name="id_ficha" list="lista-fichas" required maxlength="30" autocomplete="off" value="{{ v.get('id_ficha', '') }}" placeholder="{{ o.fichas[0] if o.fichas else '' }}"></p>
+          <datalist id="lista-fichas">{% for f in o.fichas %}<option value="{{ f }}">{% endfor %}</datalist>
+          <p><label for="prioridade">Prioridade</label>
+             <select id="prioridade" name="prioridade" required>{% for p in o.prioridades %}<option value="{{ p }}"{% if v.get('prioridade') == p %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></p>
+          <p><label for="area">Área</label>
+             <input type="text" id="area" name="area" list="lista-areas" required maxlength="60" autocomplete="off" value="{{ v.get('area', '') }}" placeholder="{{ o.areas[0] if o.areas else '' }}"></p>
+          <datalist id="lista-areas">{% for a in o.areas %}<option value="{{ a }}">{% endfor %}</datalist>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>A etapa</legend>
+        <div class="campos">
+          <p><label for="codigo_atividade">Etapa</label>
+             <select id="codigo_atividade" name="codigo_atividade" required>{% for codigo, texto in o.etapas %}<option value="{{ codigo }}"{% if v.get('codigo_atividade') == codigo %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></p>
+          <p><label for="data">Data</label>
+             <input type="date" id="data" name="data" required min="{{ o.periodo.inicio.isoformat() }}" max="{{ o.periodo.fim.isoformat() }}" value="{{ v.get('data', '') }}"></p>
+          <p><label for="hora">Hora</label>
+             <input type="time" id="hora" name="hora" required value="{{ v.get('hora', '') }}"></p>
+          <p><label for="id_responsavel">Quem registrou</label>
+             <select id="id_responsavel" name="id_responsavel" required><option value="">Escolha</option>{% for codigo, texto in o.pessoas %}<option value="{{ codigo }}"{% if v.get('id_responsavel') == codigo %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></p>
+          <p><label for="id_buscador">Buscador</label>
+             <select id="id_buscador" name="id_buscador" aria-describedby="dica-buscador"><option value="">Nenhum</option>{% for codigo, texto in o.pessoas %}<option value="{{ codigo }}"{% if v.get('id_buscador') == codigo %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+             <span class="dica" id="dica-buscador">Só nas etapas de busca ({{ o.etapas_de_busca | join(', ') }}).</span></p>
+          <p><label for="resultado_conferencia">Resultado da conferência</label>
+             <select id="resultado_conferencia" name="resultado_conferencia" aria-describedby="dica-resultado"><option value="">Nenhum</option>{% for r in o.resultados %}<option value="{{ r }}"{% if v.get('resultado_conferencia') == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+             <span class="dica" id="dica-resultado">Só no recebimento ({{ o.etapa_com_resultado }}).</span></p>
+          <p class="largo"><label for="observacao">Observação (opcional)</label>
+             <input type="text" id="observacao" name="observacao" maxlength="200" value="{{ v.get('observacao', '') }}"></p>
+        </div>
+      </fieldset>
+      <p class="dica largo">A data precisa estar no período da base em uso ({{ o.periodo.inicio | br('data') }} a {{ o.periodo.fim | br('data') }}).
+        O registro entra como uma linha a mais da planilha de produção e passa pelas <strong>mesmas regras de tratamento</strong>:
+        uma pessoa ausente no dia ou um horário fora do expediente são sinalizados, como na planilha.</p>
+      <p class="botoes">
+        <button type="submit">{{ icone('mais') }}Adicionar registro</button>
+        <a href="{{ url_for('acompanhamento.adicionar_colaborador') }}">A pessoa não está na lista? Adicionar colaborador</a>
+      </p>
+    </form>
+  {% endif %}
+
+  {% if adicionados %}
+    <section class="cartao adicionados" aria-labelledby="titulo-adicionados">
+      <h2 id="titulo-adicionados">Registros de fichas adicionados nesta base ({{ adicionados | length }})</h2>
+      <p class="dica">Ficam guardados com a base: se outra base for usada, eles voltam quando esta for usada de novo.</p>
+      <div class="rolagem-numeros">
+        <table>
+          <thead><tr><th scope="col">Ficha</th><th scope="col">Etapa</th><th scope="col">Data e hora</th><th scope="col">Buscador</th><th scope="col">Adicionado por</th><th scope="col">Em</th></tr></thead>
+          <tbody>
+            {% for r in adicionados %}
+              <tr>
+                <th scope="row">{{ r.valores.get('id_ficha') }}</th>
+                <td>{{ r.valores.get('codigo_atividade') }}</td>
+                {% set d = r.valores.get('data', '') %}<td>{{ d[8:10] }}/{{ d[5:7] }}/{{ d[0:4] }} às {{ r.valores.get('hora') }}</td>
+                <td>{{ r.valores.get('id_buscador') or '—' }}</td>
+                <td>{{ r.adicionado_por }}</td>
+                <td>{% if r.adicionado_em %}{{ r.adicionado_em.strftime('%d/%m/%Y %H:%M') }}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

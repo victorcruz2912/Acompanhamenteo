@@ -10,16 +10,21 @@ falhava com erro de chave duplicada (as chaves primárias impedem a duplicação
 usuário recebe um erro). Por isso a importação começa travando a tabela importacao:
 uma segunda importação ESPERA a primeira terminar e então conclui normalmente.
 A trava é liberada sozinha no fim da transação.
+
+Registros adicionados pela tela (ADR-0026): a tabela registro_manual NÃO está na lista de exclusão.
+Ela guarda o que foi digitado em cada base (pela impressão digital) e sobrevive à troca de base.
 """
 from datetime import datetime
 
-from sqlalchemy import delete, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from backend.models import (
-    Ausencia, Colaborador, Ficha, Importacao, Lancamento, Ocorrencia, TipoAtividade,
+    Ausencia, Colaborador, Ficha, Importacao, Lancamento, Ocorrencia, RegistroManual, TipoAtividade,
 )
-from backend.services.importacao_service import BaseTratada
+from backend.services.importacao_service import BaseGuardada, BaseTratada
+from backend.services.importacao_service import RegistroManual as Registro
+from backend.services.tratamento import Periodo
 
 # Ordem de exclusão: primeiro quem aponta para os outros (chaves estrangeiras).
 TABELAS_NA_ORDEM_DE_EXCLUSAO = [Ocorrencia, Lancamento, Ficha, Ausencia, Importacao, Colaborador, TipoAtividade]
@@ -28,6 +33,32 @@ TABELAS_NA_ORDEM_DE_EXCLUSAO = [Ocorrencia, Lancamento, Ficha, Ausencia, Importa
 class ImportacaoRepository:
     def __init__(self, sessao: Session) -> None:
         self._sessao = sessao
+
+    def registros_da_base(self, chave: str) -> list[Registro]:
+        """As linhas adicionadas pela tela nesta base, na ordem em que foram adicionadas."""
+        linhas = self._sessao.scalars(
+            select(RegistroManual).where(RegistroManual.base == chave).order_by(RegistroManual.id)
+        )
+        return [Registro(r.arquivo, dict(r.valores), r.adicionado_por, r.adicionado_em) for r in linhas]
+
+    def guardar_registro(self, chave: str, registro: Registro) -> None:
+        self._sessao.add(RegistroManual(
+            base=chave, arquivo=registro.arquivo, valores=registro.valores,
+            adicionado_por=registro.adicionado_por,
+            adicionado_em=registro.adicionado_em or datetime.now().astimezone(),
+        ))
+        self._sessao.flush()  # a importação que vem em seguida já encontra o registro
+
+    def base_guardada(self) -> BaseGuardada | None:
+        importacao = self._sessao.scalars(select(Importacao).order_by(Importacao.id.desc())).first()
+        if importacao is None:
+            return None
+        return BaseGuardada(
+            origem=importacao.origem,
+            arquivos=dict(importacao.arquivos),
+            periodo=Periodo(importacao.periodo_inicio, importacao.periodo_fim, importacao.periodo_informado),
+            conteudo=dict(importacao.conteudo or {}),
+        )
 
     def substituir_base(self, base: BaseTratada) -> int:
         self._sessao.execute(text("LOCK TABLE importacao IN EXCLUSIVE MODE"))
@@ -52,6 +83,7 @@ class ImportacaoRepository:
             periodo_fim=base.periodo.fim,
             periodo_informado=base.periodo.informado,
             avisos=cad.avisos,
+            conteudo=base.conteudo or None,
         )
         self._sessao.add(importacao)
         self._sessao.flush()  # gera o id da importação, usado pelos lançamentos
